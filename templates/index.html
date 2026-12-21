@@ -7,7 +7,7 @@
     <meta name="description" content="Plan crops for Indian farms with live weather-checked planting windows, seed population math, soil N-P-K deficit calculations, irrigation zoning, and estimated budgets in INR.">
     <meta name="author" content="TerraPlan">
     <meta name="robots" content="index, follow">
-    <meta name="theme-color" content="#1B48E8">
+    <meta name="theme-color" content="#2C4C70">
     <link rel="canonical" href="{{ site_url }}/">
     <meta property="og:title" content="TerraPlan | Farm Planning &amp; Agronomy Tool">
     <meta property="og:description" content="Turn your crop, location, field size, and soil readings into a planting window, seed count, N-P-K deficit, irrigation plan, and estimated ₹ budget.">
@@ -33,7 +33,10 @@
 </head>
 <body data-ga-id="{{ ga_measurement_id }}" data-plausible-domain="{{ plausible_domain }}">
 
-    <section class="hero-section">
+    <section class="hero-section" id="hero-section" data-weather="partly_cloudy">
+        <canvas id="weather-sky-canvas" class="weather-sky-canvas" aria-hidden="true"></canvas>
+        <div class="hero-sky-scrim" aria-hidden="true"></div>
+
         <header class="navbar">
             <div class="nav-container">
                 <a href="/" class="brand-logo">
@@ -70,6 +73,38 @@
                 Not sure what to sow?
                 <button type="button" class="inline-text-link-light" id="hero-quick-match-btn">Match a crop instead</button>
             </p>
+
+            <div class="hero-weather-bar" role="region" aria-label="Live location weather">
+                <form id="hero-weather-form" class="hero-weather-form">
+                    <div class="hw-input-wrap">
+                        <i data-lucide="search" aria-hidden="true"></i>
+                        <input
+                            type="text"
+                            id="hero-weather-input"
+                            placeholder="Search a location for live sky weather (e.g. Guntur, Shimla, Mumbai)"
+                            maxlength="120"
+                            autocomplete="off"
+                            aria-label="Search location for live weather"
+                        >
+                    </div>
+                    <button type="button" class="hw-icon-btn" id="hero-weather-gps" title="Use device GPS location" aria-label="Use GPS for weather">
+                        <i data-lucide="map-pin" aria-hidden="true"></i>
+                    </button>
+                    <button type="submit" class="btn hw-submit-btn" id="hero-weather-btn">Check Weather</button>
+                </form>
+                <div class="hero-weather-readout" id="hero-weather-readout" aria-live="polite">
+                    <span class="hw-placeholder" id="hero-weather-status">Live sky updates automatically when you search a location.</span>
+                    <div class="hw-metrics" id="hero-weather-metrics" style="display: none;">
+                        <span class="hw-city" id="hw-city">-</span>
+                        <span class="hw-sep">|</span>
+                        <span class="hw-temp" id="hw-temp">-</span>
+                        <span class="hw-sep">|</span>
+                        <span class="hw-cond" id="hw-cond">-</span>
+                        <span class="hw-sep hw-extra-sep">|</span>
+                        <span class="hw-extra" id="hw-extra">-</span>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div class="hero-dashboard" aria-label="Interactive farm planning workspace">

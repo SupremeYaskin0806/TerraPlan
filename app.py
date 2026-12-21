@@ -25,6 +25,7 @@ RATE_LIMITS = {
     "analyze_farm": 15,
     "recommend_crops": 15,
     "chat": 30,
+    "weather": 45,
 }
 
 _rate_lock = threading.Lock()
@@ -186,40 +187,164 @@ def _handle_groq_exception(exc, context_label):
 # ----------------------------------------------------
 # 5. LIVE WEATHER HELPER
 # ----------------------------------------------------
-def fetch_weather_context(location_name=None, lat=None, lon=None):
-    """Fetches real-time weather metrics from OpenWeatherMap when configured."""
-    weather_api_key = get_weather_api_key()
-    if not weather_api_key:
-        return None
-    try:
-        params = {"appid": weather_api_key, "units": "metric"}
-        if lat is not None and lon is not None:
-            params["lat"] = lat
-            params["lon"] = lon
-        elif location_name:
-            params["q"] = location_name
-        else:
-            return None
+def _map_owm_condition(weather_id, description=""):
+    """Maps OpenWeatherMap condition IDs to TerraPlan sky visualization keys."""
+    if isinstance(weather_id, int):
+        if 200 <= weather_id < 300:
+            return "thunderstorm"
+        if 300 <= weather_id < 600:
+            return "rain"
+        if 600 <= weather_id < 700:
+            return "snow"
+        if 700 <= weather_id < 800:
+            return "fog"
+        if weather_id == 800:
+            return "clear"
+        if weather_id in (801, 802):
+            return "partly_cloudy"
+        if weather_id in (803, 804):
+            return "cloudy"
+    d = (description or "").lower()
+    if any(k in d for k in ("thunder", "storm", "lightning")):
+        return "thunderstorm"
+    if any(k in d for k in ("snow", "sleet", "blizzard", "flurr")):
+        return "snow"
+    if any(k in d for k in ("rain", "drizzle", "shower")):
+        return "rain"
+    if any(k in d for k in ("fog", "mist", "haze", "smoke", "dust")):
+        return "fog"
+    if any(k in d for k in ("overcast", "broken cloud")):
+        return "cloudy"
+    if "cloud" in d:
+        return "partly_cloudy"
+    return "clear"
 
-        res = requests.get(
-            "https://api.openweathermap.org/data/2.5/weather",
-            params=params,
+
+def _map_wmo_condition(code):
+    """Maps Open-Meteo WMO weather codes to (condition_key, human_description)."""
+    if code == 0:
+        return "clear", "Clear Sky"
+    if code == 1:
+        return "clear", "Mainly Clear"
+    if code == 2:
+        return "partly_cloudy", "Partly Cloudy"
+    if code == 3:
+        return "cloudy", "Overcast"
+    if code in (45, 48):
+        return "fog", "Foggy"
+    if code in (51, 53, 55, 56, 57):
+        return "rain", "Light Drizzle"
+    if code in (61, 63, 66):
+        return "rain", "Rain"
+    if code in (65, 67, 80, 81, 82):
+        return "rain", "Rain Showers"
+    if code in (71, 73, 75, 77, 85, 86):
+        return "snow", "Snow"
+    if code in (95, 96, 99):
+        return "thunderstorm", "Thunderstorm"
+    return "partly_cloudy", "Partly Cloudy"
+
+
+def _fetch_open_meteo(location_name=None, lat=None, lon=None):
+    """Free real-time fallback weather lookup via Open-Meteo (no API key required)."""
+    city_label = (location_name or "").strip()
+    country_code = ""
+
+    try:
+        if lat is None or lon is None:
+            if not city_label:
+                return None
+            # Try full query first, then primary city segment before comma
+            candidates = [city_label]
+            if "," in city_label:
+                candidates.append(city_label.split(",")[0].strip())
+            resolved = None
+            for query in candidates:
+                if not query:
+                    continue
+                g_res = requests.get(
+                    "https://geocoding-api.open-meteo.com/v1/search",
+                    params={"name": query, "count": 1, "language": "en"},
+                    timeout=5,
+                )
+                if g_res.status_code == 200:
+                    results = (g_res.json() or {}).get("results") or []
+                    if results:
+                        resolved = results[0]
+                        break
+            if not resolved:
+                return None
+            lat = resolved.get("latitude")
+            lon = resolved.get("longitude")
+            city_label = resolved.get("name", city_label)
+            country_code = resolved.get("country_code", "")
+
+        w_res = requests.get(
+            "https://api.open-meteo.com/v1/forecast",
+            params={
+                "latitude": lat,
+                "longitude": lon,
+                "current": "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,rain",
+                "wind_speed_unit": "ms",
+            },
             timeout=5,
         )
-        if res.status_code == 200:
-            data = res.json()
+        if w_res.status_code == 200:
+            cur = (w_res.json() or {}).get("current") or {}
+            wmo_code = cur.get("weather_code", 2)
+            condition_key, desc = _map_wmo_condition(wmo_code)
             return {
-                "city": data.get("name", "Unknown"),
-                "country": data.get("sys", {}).get("country", ""),
-                "temp": data.get("main", {}).get("temp"),
-                "humidity": data.get("main", {}).get("humidity"),
-                "description": data.get("weather", [{}])[0].get("description", "").title(),
-                "wind_speed": data.get("wind", {}).get("speed"),
-                "rain_1h": data.get("rain", {}).get("1h", 0),
+                "city": city_label or "Selected Location",
+                "country": country_code,
+                "temp": cur.get("temperature_2m"),
+                "humidity": cur.get("relative_humidity_2m"),
+                "description": desc,
+                "wind_speed": cur.get("wind_speed_10m"),
+                "rain_1h": cur.get("rain", 0),
+                "condition_key": condition_key,
             }
     except Exception as e:
-        print(f"Weather Fetch Error: {e}")
+        print(f"Open-Meteo Weather Error: {type(e).__name__}: {e}")
     return None
+
+
+def fetch_weather_context(location_name=None, lat=None, lon=None):
+    """Fetches real-time weather metrics via OpenWeatherMap, falling back to Open-Meteo."""
+    weather_api_key = get_weather_api_key()
+    if weather_api_key:
+        try:
+            params = {"appid": weather_api_key, "units": "metric"}
+            if lat is not None and lon is not None:
+                params["lat"] = lat
+                params["lon"] = lon
+            elif location_name:
+                params["q"] = location_name
+            else:
+                return None
+
+            res = requests.get(
+                "https://api.openweathermap.org/data/2.5/weather",
+                params=params,
+                timeout=5,
+            )
+            if res.status_code == 200:
+                data = res.json()
+                w0 = (data.get("weather") or [{}])[0]
+                desc = w0.get("description", "").title()
+                return {
+                    "city": data.get("name", location_name or "Unknown"),
+                    "country": data.get("sys", {}).get("country", ""),
+                    "temp": data.get("main", {}).get("temp"),
+                    "humidity": data.get("main", {}).get("humidity"),
+                    "description": desc,
+                    "wind_speed": data.get("wind", {}).get("speed"),
+                    "rain_1h": data.get("rain", {}).get("1h", 0),
+                    "condition_key": _map_owm_condition(w0.get("id"), desc),
+                }
+        except Exception as e:
+            print(f"Weather Fetch Error: {type(e).__name__}: {e}")
+
+    return _fetch_open_meteo(location_name, lat, lon)
 
 
 # ----------------------------------------------------
@@ -304,6 +429,35 @@ def internal_server_error(_error):
 # ----------------------------------------------------
 # 8. API ROUTES
 # ----------------------------------------------------
+@app.route("/api/weather", methods=["GET"])
+def weather_lookup():
+    """Returns live weather and normalized sky condition for a searched location."""
+    if is_rate_limited("weather"):
+        return jsonify({"success": False, "error": "Too many weather requests. Please wait a moment."}), 429
+
+    location = (request.args.get("location") or "").strip()
+    if len(location) > 120:
+        return jsonify({"success": False, "error": "Location name is too long."}), 400
+
+    try:
+        lat = _parse_optional_float(request.args.get("lat"), "Latitude", min_val=-90, max_val=90)
+        lon = _parse_optional_float(request.args.get("lon"), "Longitude", min_val=-180, max_val=180)
+    except ValueError as val_err:
+        return jsonify({"success": False, "error": str(val_err)}), 400
+
+    if not location and (lat is None or lon is None):
+        return jsonify({"success": False, "error": "Please enter a location name."}), 400
+
+    weather_data = fetch_weather_context(location or None, lat, lon)
+    if not weather_data:
+        return jsonify({
+            "success": False,
+            "error": "Could not find live weather for that location. Check the spelling and try again."
+        }), 404
+
+    return jsonify({"success": True, "weather": weather_data})
+
+
 @app.route("/api/analyze_farm", methods=["POST"])
 def analyze_farm():
     """Generates a structured agricultural strategy with dynamic zoning and water planning."""

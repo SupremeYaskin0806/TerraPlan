@@ -103,6 +103,321 @@ function loadAnalyticsIfConfigured() {
 }
 
 /* ==========================================
+   DYNAMIC WEATHER SKY & CLOUD ENGINE
+   (HTML5 canvas: clear, partly_cloudy, cloudy,
+    rain, thunderstorm, snow, fog)
+   ========================================== */
+function initWeatherSky() {
+    const heroSection = document.getElementById('hero-section');
+    const canvas = document.getElementById('weather-sky-canvas');
+    if (!heroSection || !canvas) return null;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let width = 1280;
+    let height = 900;
+    let condition = 'partly_cloudy';
+    let windSpeed = 2.5;
+    let rafId = null;
+    let lastTs = performance.now();
+    let lightningAlpha = 0;
+    let nextLightningTs = performance.now() + 3800;
+    let lightningBolt = null;
+
+    function makeClouds(count) {
+        const list = [];
+        for (let i = 0; i < count; i++) {
+            const scale = 0.65 + Math.random() * 0.85;
+            const puffs = [];
+            const puffCount = 4 + Math.floor(Math.random() * 3);
+            for (let p = 0; p < puffCount; p++) {
+                puffs.push({
+                    ox: (p - (puffCount - 1) / 2) * 34 * scale + (Math.random() - 0.5) * 14,
+                    oy: (Math.random() - 0.5) * 16 * scale - (p === Math.floor(puffCount / 2) ? 10 * scale : 0),
+                    r: (28 + Math.random() * 24) * scale
+                });
+            }
+            list.push({
+                x: Math.random() * width,
+                y: 40 + Math.random() * (height * 0.52),
+                scale,
+                speed: 8 + Math.random() * 14,
+                puffs,
+                layer: i % 2
+            });
+        }
+        return list;
+    }
+
+    function makeParticles(count, type) {
+        const arr = [];
+        for (let i = 0; i < count; i++) {
+            arr.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                len: type === 'rain' ? 12 + Math.random() * 14 : 2 + Math.random() * 3.2,
+                speed: type === 'rain' ? 380 + Math.random() * 220 : 28 + Math.random() * 34,
+                drift: (Math.random() - 0.5) * 28,
+                phase: Math.random() * Math.PI * 2,
+                alpha: type === 'rain' ? 0.35 + Math.random() * 0.35 : 0.45 + Math.random() * 0.45
+            });
+        }
+        return arr;
+    }
+
+    let clouds = [];
+    let raindrops = [];
+    let snowflakes = [];
+    let mistBands = [];
+
+    function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(320, heroSection.clientWidth);
+        height = Math.max(400, heroSection.clientHeight);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        rebuildScene();
+        if (prefersReduced) renderFrame(0, performance.now());
+    }
+
+    function rebuildScene() {
+        const isMobile = width <= 600;
+        if (condition === 'clear') {
+            clouds = makeClouds(isMobile ? 2 : 3);
+            raindrops = [];
+            snowflakes = [];
+            mistBands = [];
+        } else if (condition === 'partly_cloudy') {
+            clouds = makeClouds(isMobile ? 5 : 8);
+            raindrops = [];
+            snowflakes = [];
+            mistBands = [];
+        } else if (condition === 'cloudy') {
+            clouds = makeClouds(isMobile ? 9 : 14);
+            raindrops = [];
+            snowflakes = [];
+            mistBands = [];
+        } else if (condition === 'rain') {
+            clouds = makeClouds(isMobile ? 9 : 14);
+            raindrops = makeParticles(isMobile ? 65 : 130, 'rain');
+            snowflakes = [];
+            mistBands = [];
+        } else if (condition === 'thunderstorm') {
+            clouds = makeClouds(isMobile ? 10 : 15);
+            raindrops = makeParticles(isMobile ? 90 : 175, 'rain');
+            snowflakes = [];
+            mistBands = [];
+        } else if (condition === 'snow') {
+            clouds = makeClouds(isMobile ? 6 : 10);
+            raindrops = [];
+            snowflakes = makeParticles(isMobile ? 55 : 110, 'snow');
+            mistBands = [];
+        } else {
+            // fog
+            clouds = makeClouds(isMobile ? 4 : 6);
+            raindrops = [];
+            snowflakes = [];
+            mistBands = [
+                { y: height * 0.22, h: 120, speed: 9, offset: 0, alpha: 0.28 },
+                { y: height * 0.42, h: 150, speed: 14, offset: 220, alpha: 0.34 },
+                { y: height * 0.62, h: 180, speed: 11, offset: 480, alpha: 0.38 }
+            ];
+        }
+    }
+
+    function drawSunGlow(now) {
+        const sx = width * 0.82;
+        const sy = height * 0.16;
+        const pulse = 1 + Math.sin(now * 0.0006) * 0.04;
+        const grad = ctx.createRadialGradient(sx, sy, 14, sx, sy, 195 * pulse);
+        grad.addColorStop(0, 'rgba(255, 244, 200, 0.78)');
+        grad.addColorStop(0.28, 'rgba(255, 232, 166, 0.34)');
+        grad.addColorStop(0.65, 'rgba(255, 224, 150, 0.08)');
+        grad.addColorStop(1, 'rgba(255, 224, 150, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+    }
+
+    function drawCloud(cloud, fillTop, fillBottom, alpha) {
+        ctx.save();
+        ctx.translate(cloud.x, cloud.y);
+        ctx.globalAlpha = alpha;
+        // Soft underside shadow
+        ctx.fillStyle = fillBottom;
+        cloud.puffs.forEach((p) => {
+            ctx.beginPath();
+            ctx.arc(p.ox, p.oy + 7 * cloud.scale, p.r * 0.98, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        // Lit cloud canopy
+        ctx.fillStyle = fillTop;
+        cloud.puffs.forEach((p) => {
+            ctx.beginPath();
+            ctx.arc(p.ox, p.oy, p.r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.restore();
+    }
+
+    function buildBolt() {
+        const pts = [];
+        let bx = width * (0.15 + Math.random() * 0.7);
+        let by = 0;
+        pts.push([bx, by]);
+        const segs = 6 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < segs; i++) {
+            bx += (Math.random() - 0.5) * 70;
+            by += (height * 0.55) / segs;
+            pts.push([bx, by]);
+        }
+        return pts;
+    }
+
+    function renderFrame(dt, now) {
+        ctx.clearRect(0, 0, width, height);
+
+        const windFactor = Math.max(0.55, Math.min(2.6, windSpeed / 3.2));
+
+        if (condition === 'clear') {
+            drawSunGlow(now);
+        }
+
+        const paletteMap = {
+            clear: { top: 'rgba(255,255,255,0.88)', bot: 'rgba(218,233,245,0.52)', alpha: 0.78 },
+            partly_cloudy: { top: 'rgba(255,255,255,0.86)', bot: 'rgba(182,202,222,0.58)', alpha: 0.85 },
+            cloudy: { top: 'rgba(210,218,226,0.88)', bot: 'rgba(116,130,145,0.72)', alpha: 0.9 },
+            rain: { top: 'rgba(104,119,135,0.9)', bot: 'rgba(46,60,76,0.82)', alpha: 0.92 },
+            thunderstorm: { top: 'rgba(78,90,106,0.94)', bot: 'rgba(28,36,48,0.88)', alpha: 0.94 },
+            snow: { top: 'rgba(232,239,245,0.9)', bot: 'rgba(148,168,186,0.68)', alpha: 0.85 },
+            fog: { top: 'rgba(226,234,235,0.55)', bot: 'rgba(164,180,184,0.42)', alpha: 0.65 }
+        };
+        const pal = paletteMap[condition] || paletteMap.partly_cloudy;
+
+        clouds.forEach((c) => {
+            c.x += c.speed * windFactor * dt;
+            if (c.x - 180 * c.scale > width) {
+                c.x = -180 * c.scale;
+                c.y = 32 + Math.random() * (height * 0.48);
+            }
+            const layerAlpha = c.layer === 0 ? pal.alpha * 0.68 : pal.alpha;
+            drawCloud(c, pal.top, pal.bot, layerAlpha);
+        });
+
+        // Mist / fog horizontal bands
+        if (mistBands.length) {
+            mistBands.forEach((b, idx) => {
+                const shift = Math.sin(now * 0.00025 + idx) * 60;
+                const g = ctx.createLinearGradient(0, b.y - b.h / 2, 0, b.y + b.h / 2);
+                g.addColorStop(0, 'rgba(235, 241, 240, 0)');
+                g.addColorStop(0.5, `rgba(235, 241, 240, ${b.alpha})`);
+                g.addColorStop(1, 'rgba(235, 241, 240, 0)');
+                ctx.fillStyle = g;
+                ctx.fillRect(shift - 80, b.y - b.h / 2, width + 160, b.h);
+            });
+        }
+
+        // Rain streaks
+        if (raindrops.length) {
+            const slant = 22 + windFactor * 26;
+            ctx.lineWidth = condition === 'thunderstorm' ? 1.5 : 1.2;
+            ctx.lineCap = 'round';
+            raindrops.forEach((r) => {
+                r.y += r.speed * dt;
+                r.x -= slant * dt;
+                if (r.y > height) {
+                    r.y = -20;
+                    r.x = Math.random() * (width + 120);
+                }
+                if (r.x < -30) r.x = width + 20;
+                ctx.strokeStyle = `rgba(218, 234, 248, ${r.alpha})`;
+                ctx.beginPath();
+                ctx.moveTo(r.x, r.y);
+                ctx.lineTo(r.x - slant * 0.04, r.y + r.len);
+                ctx.stroke();
+            });
+        }
+
+        // Falling snow
+        if (snowflakes.length) {
+            snowflakes.forEach((s) => {
+                s.y += s.speed * dt;
+                s.x += (Math.sin(now * 0.001 + s.phase) * 20 + windFactor * 10) * dt;
+                if (s.y > height + 10) {
+                    s.y = -10;
+                    s.x = Math.random() * width;
+                }
+                if (s.x > width + 10) s.x = -10;
+                ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.len, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        // Thunderstorm lightning flash + bolt
+        if (condition === 'thunderstorm') {
+            if (now >= nextLightningTs) {
+                lightningAlpha = 0.72;
+                lightningBolt = buildBolt();
+                nextLightningTs = now + 3200 + Math.random() * 4800;
+            }
+            if (lightningAlpha > 0.01) {
+                ctx.fillStyle = `rgba(235, 242, 255, ${lightningAlpha * 0.28})`;
+                ctx.fillRect(0, 0, width, height);
+                if (lightningBolt) {
+                    ctx.save();
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${lightningAlpha})`;
+                    ctx.lineWidth = 2.4;
+                    ctx.beginPath();
+                    lightningBolt.forEach(([bx, by], i) => {
+                        if (i === 0) ctx.moveTo(bx, by);
+                        else ctx.lineTo(bx, by);
+                    });
+                    ctx.stroke();
+                    ctx.restore();
+                }
+                lightningAlpha *= Math.pow(0.08, dt);
+            }
+        }
+    }
+
+    function loop(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        renderFrame(dt, now);
+        rafId = requestAnimationFrame(loop);
+    }
+
+    resize();
+    window.addEventListener('resize', resize);
+    if (!prefersReduced) {
+        rafId = requestAnimationFrame(loop);
+    }
+
+    return {
+        setWeather(nextKey, nextWind) {
+            const valid = ['clear', 'partly_cloudy', 'cloudy', 'rain', 'thunderstorm', 'snow', 'fog'];
+            const resolved = valid.includes(nextKey) ? nextKey : 'partly_cloudy';
+            if (typeof nextWind === 'number' && !Number.isNaN(nextWind)) {
+                windSpeed = Math.max(0, nextWind);
+            }
+            heroSection.setAttribute('data-weather', resolved);
+            if (resolved !== condition) {
+                condition = resolved;
+                rebuildScene();
+            }
+            if (prefersReduced) {
+                renderFrame(0, performance.now());
+            }
+        }
+    };
+}
+
+/* ==========================================
    WEBGL CHROMA-KEY GRASS HILLS SHADER
    (calm auto-wind sway; no cursor animation)
    ========================================== */
@@ -668,8 +983,137 @@ function initHeroWorkflow() {
 
 document.addEventListener('DOMContentLoaded', () => {
     refreshIcons();
+    const weatherSky = initWeatherSky();
     initGrassHillsShader();
     initHeroWorkflow();
+
+    // ==========================================
+    // 0A. LIVE LOCATION WEATHER SEARCH & SYNC
+    // ==========================================
+    const hwForm = document.getElementById('hero-weather-form');
+    const hwInput = document.getElementById('hero-weather-input');
+    const hwBtn = document.getElementById('hero-weather-btn');
+    const hwGps = document.getElementById('hero-weather-gps');
+    const hwStatus = document.getElementById('hero-weather-status');
+    const hwMetrics = document.getElementById('hero-weather-metrics');
+    const hwCity = document.getElementById('hw-city');
+    const hwTemp = document.getElementById('hw-temp');
+    const hwCond = document.getElementById('hw-cond');
+    const hwExtra = document.getElementById('hw-extra');
+
+    function applyLiveWeatherUI(weather) {
+        if (!weather) return;
+        if (weatherSky) {
+            weatherSky.setWeather(weather.condition_key, weather.wind_speed);
+        }
+        if (hwCity) {
+            hwCity.textContent = weather.country ? `${weather.city}, ${weather.country}` : weather.city;
+        }
+        if (hwTemp) hwTemp.textContent = `${weather.temp}°C`;
+        if (hwCond) hwCond.textContent = weather.description || 'Current conditions';
+        if (hwExtra) {
+            const parts = [];
+            if (weather.humidity !== null && weather.humidity !== undefined) parts.push(`Humidity ${weather.humidity}%`);
+            if (weather.wind_speed !== null && weather.wind_speed !== undefined) parts.push(`Wind ${weather.wind_speed} m/s`);
+            hwExtra.textContent = parts.join(' | ');
+        }
+        if (hwStatus) hwStatus.style.display = 'none';
+        if (hwMetrics) hwMetrics.style.display = 'flex';
+        if (typeof window.syncWorkspacePreview === 'function') {
+            window.syncWorkspacePreview(weather, false);
+        }
+    }
+
+    function showWeatherMessage(msg, isError = false) {
+        if (hwMetrics) hwMetrics.style.display = 'none';
+        if (hwStatus) {
+            hwStatus.textContent = msg;
+            hwStatus.classList.toggle('hw-error', isError);
+            hwStatus.style.display = 'inline';
+        }
+    }
+
+    let lastWeatherReqId = 0;
+    window.fetchLiveWeather = async ({ location = '', lat = null, lon = null } = {}) => {
+        const cleanLoc = (location || '').trim();
+        if (!cleanLoc && (lat === null || lon === null)) return null;
+
+        const reqId = ++lastWeatherReqId;
+        showWeatherMessage(`Fetching live weather${cleanLoc ? ` for ${cleanLoc}` : ''}...`);
+        if (hwBtn) {
+            hwBtn.disabled = true;
+            hwBtn.textContent = 'Loading...';
+        }
+
+        const qs = new URLSearchParams();
+        if (lat !== null && lon !== null) {
+            qs.set('lat', String(lat));
+            qs.set('lon', String(lon));
+            if (cleanLoc) qs.set('location', cleanLoc);
+        } else {
+            qs.set('location', cleanLoc);
+        }
+
+        try {
+            const res = await fetch(`/api/weather?${qs.toString()}`);
+            const data = await res.json().catch(() => ({}));
+            if (reqId !== lastWeatherReqId) return null;
+
+            if (res.ok && data.success && data.weather) {
+                applyLiveWeatherUI(data.weather);
+                return data.weather;
+            }
+            showWeatherMessage(data.error || 'Live weather unavailable for that location. Showing ambient sky.', true);
+            return null;
+        } catch (_err) {
+            if (reqId !== lastWeatherReqId) return null;
+            showWeatherMessage('Could not reach the weather service. Showing ambient sky.', true);
+            return null;
+        } finally {
+            if (reqId === lastWeatherReqId && hwBtn) {
+                hwBtn.disabled = false;
+                hwBtn.textContent = 'Check Weather';
+            }
+        }
+    };
+
+    if (hwForm && hwInput) {
+        hwForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const query = hwInput.value.trim();
+            if (!query) {
+                showWeatherMessage('Enter a city, district, or village name.', true);
+                hwInput.focus();
+                return;
+            }
+            const plannerLoc = document.getElementById('input-location');
+            if (plannerLoc) {
+                plannerLoc.value = query;
+                activeFarmContext.lat = null;
+                activeFarmContext.lon = null;
+                if (typeof window.syncWorkspacePreview === 'function') window.syncWorkspacePreview();
+            }
+            await window.fetchLiveWeather({ location: query });
+        });
+    }
+
+    if (hwGps) {
+        hwGps.addEventListener('click', () => {
+            document.getElementById('btn-detect-gps')?.click();
+        });
+    }
+
+    // Sync hero sky weather when the planner location changes
+    const plannerLocEl = document.getElementById('input-location');
+    if (plannerLocEl) {
+        plannerLocEl.addEventListener('change', () => {
+            const val = plannerLocEl.value.trim();
+            if (val && !val.startsWith('Detecting') && !val.startsWith('GPS:')) {
+                if (hwInput) hwInput.value = val;
+                window.fetchLiveWeather({ location: val });
+            }
+        });
+    }
 
     // ==========================================
     // 0. COOKIE CONSENT & OPTIONAL ANALYTICS
@@ -784,10 +1228,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
                         locationInput.value = state ? `${area}, ${state}` : area;
                         geoStatus.innerText = `Location set: ${area}`;
+                        if (hwInput) hwInput.value = locationInput.value;
+                        if (typeof window.fetchLiveWeather === 'function') {
+                            window.fetchLiveWeather({
+                                location: locationInput.value,
+                                lat: activeFarmContext.lat,
+                                lon: activeFarmContext.lon
+                            });
+                        }
                     } catch (error) {
                         console.error('Reverse geocoding failed:', error);
                         locationInput.value = `GPS: ${activeFarmContext.lat}, ${activeFarmContext.lon}`;
                         geoStatus.innerText = `Coordinates set (${activeFarmContext.lat}, ${activeFarmContext.lon})`;
+                        if (typeof window.fetchLiveWeather === 'function') {
+                            window.fetchLiveWeather({
+                                lat: activeFarmContext.lat,
+                                lon: activeFarmContext.lon
+                            });
+                        }
                     }
                 },
                 () => {
@@ -951,6 +1409,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (weather) {
             document.getElementById('out-temp').innerText = `${weather.temp}°C`;
             document.getElementById('out-cond').innerText = weather.description;
+            if (typeof applyLiveWeatherUI === 'function') {
+                applyLiveWeatherUI(weather);
+            }
         } else {
             document.getElementById('out-temp').innerText = '-';
             document.getElementById('out-cond').innerText = 'Seasonal averages applied';
@@ -1150,7 +1611,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 datasets: [
                     {
                         data: percentages,
-                        backgroundColor: ['#12319E', '#1B48E8', '#4F74F0', '#8EA7F7', '#C8D6FC'],
+                        backgroundColor: ['#183049', '#254A73', '#1E6B47', '#557EA3', '#BBD0DF'],
                         borderWidth: 2,
                         borderColor: '#FFFFFF'
                     }
