@@ -34,7 +34,7 @@ def get_groq_client():
     """Creates a Groq client using the runtime environment key."""
     api_key = (os.environ.get("GROQ_API_KEY") or "").strip()
     if not api_key:
-        raise ValueError("Server configuration error: GROQ_API_KEY is not set.")
+        raise ValueError("Missing server API credential.")
     return Groq(api_key=api_key)
 
 
@@ -138,31 +138,24 @@ def _parse_optional_float(value, field_name, min_val=None, max_val=None):
 
 def _handle_groq_exception(exc, context_label):
     print(f"{context_label}: {type(exc).__name__}: {exc}")
-    if isinstance(exc, ValueError):
-        return jsonify({"success": False, "error": str(exc)}), 500
-    if isinstance(exc, AuthenticationError):
-        return jsonify({
-            "success": False,
-            "error": "AI service authentication failed. Please verify GROQ_API_KEY in server settings."
-        }), 502
     if isinstance(exc, RateLimitError):
         return jsonify({
             "success": False,
-            "error": "AI service rate limit reached. Please wait a minute and try again."
+            "error": "Service is busy right now. Please wait a minute and try again."
         }), 429
-    if isinstance(exc, APIConnectionError):
+    if isinstance(exc, (APIConnectionError, AuthenticationError, ValueError)):
         return jsonify({
             "success": False,
-            "error": "Unable to reach the AI service right now. Please try again shortly."
+            "error": "Plan generation is temporarily unavailable. Please try again shortly."
         }), 503
     if isinstance(exc, json.JSONDecodeError):
         return jsonify({
             "success": False,
-            "error": "Received an incomplete plan response. Please try again."
+            "error": "Received an incomplete response. Please try again."
         }), 502
     return jsonify({
         "success": False,
-        "error": "Agricultural strategy calculation failed. Please try again."
+        "error": "Unable to generate your farm plan right now. Please try again."
     }), 500
 
 
@@ -476,16 +469,16 @@ STRICT RESPONSE GUIDELINES:
         return jsonify({"reply": response.choices[0].message.content})
     except ValueError as e:
         print(f"Chat Config Error: {e}")
-        return jsonify({"reply": str(e)}), 500
+        return jsonify({"reply": "The advisor is temporarily unavailable. Please try again shortly."}), 503
     except AuthenticationError as e:
         print(f"Chat Auth Error: {e}")
-        return jsonify({"reply": "AI service authentication failed. Please check GROQ_API_KEY in server settings."}), 502
+        return jsonify({"reply": "The advisor is temporarily unavailable. Please try again shortly."}), 503
     except RateLimitError as e:
         print(f"Chat Rate Limit Error: {e}")
-        return jsonify({"reply": "AI rate limit reached. Please wait a minute and try again."}), 429
+        return jsonify({"reply": "Too many requests right now. Please wait a minute and try again."}), 429
     except Exception as e:
         print(f"Chat Error: {type(e).__name__}: {e}")
-        return jsonify({"reply": "Unable to connect to the agronomy advisor server."}), 500
+        return jsonify({"reply": "Unable to reach the advisor right now. Please try again."}), 500
 
 
 @app.route("/api/recommend_crops", methods=["POST"])
