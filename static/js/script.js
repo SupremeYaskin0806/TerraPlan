@@ -25,6 +25,22 @@ function escapeHtml(value) {
         .replace(/'/g, '&#39;');
 }
 
+function refreshIcons() {
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+    }
+}
+
+function setButtonLabel(button, label, iconName) {
+    if (!button) return;
+    if (iconName) {
+        button.innerHTML = `<span>${escapeHtml(label)}</span><i data-lucide="${iconName}" aria-hidden="true"></i>`;
+        refreshIcons();
+    } else {
+        button.textContent = label;
+    }
+}
+
 function cleanMarkdown(text) {
     if (!text) return '';
     let html = escapeHtml(text).replace(/\r/g, '');
@@ -45,6 +61,8 @@ function cleanMarkdown(text) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    refreshIcons();
+
     // ==========================================
     // 1. CHIP SELECTION & FORM CONTROLS
     // ==========================================
@@ -205,7 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 activeFarmContext.soil_k = inputK || 0;
             }
 
-            genButton.innerText = 'Calculating plan...';
+            setButtonLabel(genButton, 'Calculating plan...');
             genButton.disabled = true;
 
             try {
@@ -216,7 +234,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
 
                 const resData = await response.json();
-                genButton.innerText = 'Generate Farm Plan';
+                setButtonLabel(genButton, 'Generate Farm Plan', 'arrow-right');
                 genButton.disabled = false;
 
                 if (resData.success && resData.data) {
@@ -228,7 +246,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } catch (error) {
                 console.error(error);
-                genButton.innerText = 'Generate Farm Plan';
+                setButtonLabel(genButton, 'Generate Farm Plan', 'arrow-right');
                 genButton.disabled = false;
                 alert('Failed to connect to TerraPlan servers.');
             }
@@ -395,7 +413,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const actionList = document.getElementById('out-actions');
         actionList.innerHTML = (data.action_checklist_today || [])
-            .map((a) => `<li>${escapeHtml(a)}</li>`)
+            .map((a) => `<li><i data-lucide="check" aria-hidden="true"></i><span>${escapeHtml(a)}</span></li>`)
             .join('');
 
         const timelineEl = document.getElementById('out-timeline-stages');
@@ -432,6 +450,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .join('');
 
         renderLandChart(data.cultivation_zones || []);
+        refreshIcons();
     }
 
     function renderLandChart(zoneData) {
@@ -478,7 +497,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (matcherBtn && matcherResults) {
         matcherBtn.addEventListener('click', async () => {
-            matcherBtn.innerText = 'Evaluating...';
+            setButtonLabel(matcherBtn, 'Evaluating...');
             matcherBtn.disabled = true;
 
             const sizeVal = document.getElementById('input-land-size').value.trim() || '5';
@@ -498,8 +517,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: JSON.stringify(payload)
                 });
                 const data = await res.json();
-                matcherBtn.innerText = 'Match Crops';
+                matcherBtn.innerHTML = '<i data-lucide="search" aria-hidden="true"></i><span>Match Crops</span>';
                 matcherBtn.disabled = false;
+                refreshIcons();
 
                 if (data.recommendations) {
                     matcherResults.innerHTML = data.recommendations
@@ -528,8 +548,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } catch (err) {
                 console.error(err);
-                matcherBtn.innerText = 'Match Crops';
+                matcherBtn.innerHTML = '<i data-lucide="search" aria-hidden="true"></i><span>Match Crops</span>';
                 matcherBtn.disabled = false;
+                refreshIcons();
                 alert('Failed to evaluate crop matches.');
             }
         });

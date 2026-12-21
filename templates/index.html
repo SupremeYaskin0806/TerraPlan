@@ -4,10 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TerraPlan — Farm Planning &amp; Agronomy Tool</title>
+    <meta name="description" content="Plan crops for Indian farms with live weather-checked planting windows, seed population math, soil N-P-K deficit calculations, irrigation zoning, and estimated budgets in INR.">
+    <meta name="author" content="TerraPlan">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#1d5c3e">
+    <meta property="og:title" content="TerraPlan — Farm Planning &amp; Agronomy Tool">
+    <meta property="og:description" content="Turn your crop, location, field size, and soil readings into a planting window, seed count, N-P-K deficit, irrigation plan, and estimated ₹ budget.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="TerraPlan">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="TerraPlan — Farm Planning &amp; Agronomy Tool">
+    <meta name="twitter:description" content="Practical crop planning, seed math, soil N-P-K deficits, and irrigation zoning for Indian farms.">
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <link rel="apple-touch-icon" href="/static/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
@@ -20,7 +34,10 @@
                 <a href="#recommendations">Crop Matcher</a>
                 <a href="#knowledge">Reference</a>
             </nav>
-            <button type="button" class="btn btn-primary" id="open-advisor-btn">Ask Advisor</button>
+            <button type="button" class="btn btn-primary" id="open-advisor-btn">
+                <i data-lucide="message-square" aria-hidden="true"></i>
+                <span>Ask Advisor</span>
+            </button>
         </div>
     </header>
 
@@ -30,9 +47,15 @@
                 <h1 class="hero-title">Plan every acre before you sow.</h1>
                 <p class="hero-subtitle">Enter your crop, location, field size, and soil readings to generate a weather-checked planting window, target seed count, N-P-K deficit, irrigation zoning, and an estimated ₹ budget.</p>
                 <div class="hero-cta-group">
-                    <a href="#planner" class="btn btn-primary btn-lg">Build Farm Plan</a>
-                    <button type="button" class="btn btn-outline btn-lg" id="hero-quick-match-btn">Match a Crop</button>
+                    <a href="#planner" class="btn btn-primary btn-lg">
+                        <span>Build Farm Plan</span>
+                        <i data-lucide="arrow-right" aria-hidden="true"></i>
+                    </a>
                 </div>
+                <p class="hero-alt-link">
+                    Not sure what to sow?
+                    <button type="button" class="inline-text-link" id="hero-quick-match-btn">Match a crop instead</button>
+                </p>
             </div>
             <div class="hero-ledger" aria-label="Plan contents">
                 <h2 class="ledger-heading">Included in every plan</h2>
@@ -75,9 +98,7 @@
                     <div class="form-grid">
 
                         <div class="form-group">
-                            <label class="form-label" for="input-crop">
-                                <span class="step-num">01</span> Crop to grow
-                            </label>
+                            <label class="form-label" for="input-crop">Crop to grow</label>
                             <input type="text" id="input-crop" class="form-control" placeholder="e.g. Tomato, Cotton, Rice, Chilli, Maize" required>
                             <div class="tag-chips" role="group" aria-label="Common crops">
                                 <button type="button" class="chip" data-crop="Tomato">Tomato</button>
@@ -90,20 +111,19 @@
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label" for="input-location">
-                                <span class="step-num">02</span> Farm location
-                            </label>
+                            <label class="form-label" for="input-location">Farm location</label>
                             <div class="input-with-action">
                                 <input type="text" id="input-location" class="form-control" placeholder="Village, District, or State" required>
-                                <button type="button" class="btn-input-addon" id="btn-detect-gps" title="Use device GPS coordinates">Use GPS</button>
+                                <button type="button" class="btn-input-addon" id="btn-detect-gps" title="Use device GPS coordinates">
+                                    <i data-lucide="map-pin" aria-hidden="true"></i>
+                                    <span>Use GPS</span>
+                                </button>
                             </div>
                             <small class="form-caption" id="location-geo-status">Provides local weather &amp; climate context</small>
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label" for="input-soil-type">
-                                <span class="step-num">03</span> Soil type
-                            </label>
+                            <label class="form-label" for="input-soil-type">Soil type</label>
                             <select id="input-soil-type" class="form-select" required>
                                 <option value="Auto-Detect (Determine based on location)" selected>Auto-detect from location</option>
                                 <option value="Black Cotton Soil / Regur">Black Cotton Soil / Regur (Deccan Plateau)</option>
@@ -117,9 +137,7 @@
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label" for="input-land-size">
-                                <span class="step-num">04</span> Land area
-                            </label>
+                            <label class="form-label" for="input-land-size">Land area</label>
                             <div class="input-group-split">
                                 <input type="number" step="0.1" min="0.1" id="input-land-size" class="form-control" placeholder="e.g. 2.5" required>
                                 <select id="input-land-unit" class="form-select" aria-label="Land area unit">
@@ -133,9 +151,7 @@
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label" for="input-soil-n">
-                                <span class="step-num">05</span> Soil Health Card (N-P-K kg/acre)
-                            </label>
+                            <label class="form-label" for="input-soil-n">Soil Health Card (N-P-K kg/acre)</label>
                             <div class="input-group-triple">
                                 <input type="number" step="0.1" min="0" id="input-soil-n" class="form-control" placeholder="N" aria-label="Nitrogen in kg per acre">
                                 <input type="number" step="0.1" min="0" id="input-soil-p" class="form-control" placeholder="P" aria-label="Phosphorus in kg per acre">
@@ -148,9 +164,7 @@
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label" for="input-market-price">
-                                <span class="step-num">06</span> Current mandi price (optional)
-                            </label>
+                            <label class="form-label" for="input-market-price">Current mandi price (optional)</label>
                             <input type="text" id="input-market-price" class="form-control" placeholder="e.g. ₹25/kg or ₹4,500/quintal">
                             <div class="checkbox-wrapper">
                                 <input type="checkbox" id="check-unknown-price">
@@ -162,7 +176,10 @@
 
                     <div class="planner-footer">
                         <span class="planner-note">All financial estimates are returned in Indian Rupees (₹).</span>
-                        <button type="submit" class="btn btn-primary btn-lg" id="btn-generate-plan">Generate Farm Plan</button>
+                        <button type="submit" class="btn btn-primary btn-lg" id="btn-generate-plan">
+                            <span>Generate Farm Plan</span>
+                            <i data-lucide="arrow-right" aria-hidden="true"></i>
+                        </button>
                     </div>
                 </form>
             </div>
@@ -183,7 +200,7 @@
                 <div class="overview-main">
                     <div class="panel-block">
                         <div class="panel-header">
-                            <h3>Weather &amp; planting window</h3>
+                            <h3 class="heading-with-icon"><i data-lucide="cloud-sun" aria-hidden="true"></i>Weather &amp; planting window</h3>
                             <div class="weather-readout">
                                 <span class="temp-value" id="out-temp">—</span>
                                 <span class="cond-text" id="out-cond">—</span>
@@ -195,7 +212,7 @@
 
                     <div class="panel-block panel-divided">
                         <div class="panel-header">
-                            <h3>Market outlook</h3>
+                            <h3 class="heading-with-icon"><i data-lucide="trending-up" aria-hidden="true"></i>Market outlook</h3>
                             <span class="trend-tag trend-stable" id="out-market-trend">—</span>
                         </div>
                         <div class="market-inline">
@@ -207,7 +224,7 @@
                 </div>
 
                 <aside class="overview-ledger" aria-label="Estimated economics">
-                    <h3>Estimated economics (₹)</h3>
+                    <h3 class="heading-with-icon"><i data-lucide="indian-rupee" aria-hidden="true"></i>Estimated economics (₹)</h3>
                     <dl class="economics-list">
                         <div class="econ-item"><dt>Est. investment</dt><dd id="out-inv">—</dd></div>
                         <div class="econ-item"><dt>Expected yield</dt><dd id="out-yield">—</dd></div>
@@ -223,7 +240,7 @@
 
                 <div class="panel-card">
                     <div class="panel-card-header">
-                        <h3>Cultivation zones &amp; water plan</h3>
+                        <h3 class="heading-with-icon"><i data-lucide="layers" aria-hidden="true"></i>Cultivation zones &amp; water plan</h3>
                     </div>
                     <div class="chart-stack">
                         <div class="chart-wrapper">
@@ -235,7 +252,7 @@
 
                 <div class="panel-card">
                     <div class="panel-card-header">
-                        <h3>Crop lifecycle &amp; milestones</h3>
+                        <h3 class="heading-with-icon"><i data-lucide="calendar" aria-hidden="true"></i>Crop lifecycle &amp; milestones</h3>
                     </div>
                     <div class="timeline-container" id="out-timeline-stages"></div>
                 </div>
@@ -246,22 +263,22 @@
                 <h3 class="execution-heading">Agronomic execution guide</h3>
                 <div class="agronomy-grid">
                     <div class="agro-block">
-                        <h4>Land preparation &amp; spacing</h4>
+                        <h4 class="heading-with-icon"><i data-lucide="sprout" aria-hidden="true"></i>Land preparation &amp; spacing</h4>
                         <p id="out-landprep">—</p>
                         <div class="spacing-block">
                             <strong>Spacing:</strong> <span id="out-spacing">—</span>
                         </div>
                     </div>
                     <div class="agro-block">
-                        <h4>Fertilizer &amp; nutrition</h4>
+                        <h4 class="heading-with-icon"><i data-lucide="flask-conical" aria-hidden="true"></i>Fertilizer &amp; nutrition</h4>
                         <ul id="out-fertilizers" class="styled-bullet-list"></ul>
                     </div>
                     <div class="agro-block">
-                        <h4>Pest &amp; disease protection</h4>
+                        <h4 class="heading-with-icon"><i data-lucide="shield-alert" aria-hidden="true"></i>Pest &amp; disease protection</h4>
                         <ul id="out-pests" class="styled-bullet-list"></ul>
                     </div>
                     <div class="agro-block">
-                        <h4>Immediate actions</h4>
+                        <h4 class="heading-with-icon"><i data-lucide="check-square" aria-hidden="true"></i>Immediate actions</h4>
                         <ul id="out-actions" class="action-check-list"></ul>
                     </div>
                 </div>
@@ -303,7 +320,10 @@
                         </select>
                     </div>
 
-                    <button type="button" class="btn btn-primary btn-match" id="btn-run-matcher">Match Crops</button>
+                    <button type="button" class="btn btn-primary btn-match" id="btn-run-matcher">
+                        <i data-lucide="search" aria-hidden="true"></i>
+                        <span>Match Crops</span>
+                    </button>
                 </div>
             </div>
             <div id="matcher-results" class="matcher-results-list" style="display: none;"></div>
@@ -318,7 +338,7 @@
                 <div class="accordion-item">
                     <button type="button" class="accordion-header" aria-expanded="false">
                         <span>Drip vs. flood irrigation efficiency</span>
-                        <span class="accordion-icon" aria-hidden="true">+</span>
+                        <span class="accordion-icon" aria-hidden="true"><i data-lucide="plus"></i></span>
                     </button>
                     <div class="accordion-body">
                         <p>Drip irrigation delivers water and nutrients directly to the root zone, lowering evaporation losses and reducing fungal pressure caused by standing water compared with flood irrigation.</p>
@@ -327,7 +347,7 @@
                 <div class="accordion-item">
                     <button type="button" class="accordion-header" aria-expanded="false">
                         <span>Balancing N-P-K and micronutrients</span>
-                        <span class="accordion-icon" aria-hidden="true">+</span>
+                        <span class="accordion-icon" aria-hidden="true"><i data-lucide="plus"></i></span>
                     </button>
                     <div class="accordion-body">
                         <p>Nitrogen (N) drives vegetative and leaf canopy growth, Phosphorus (P) supports root establishment and early flowering, and Potassium (K) improves stress tolerance and fruit quality.</p>
@@ -336,7 +356,7 @@
                 <div class="accordion-item">
                     <button type="button" class="accordion-header" aria-expanded="false">
                         <span>Why crop rotation matters</span>
-                        <span class="accordion-icon" aria-hidden="true">+</span>
+                        <span class="accordion-icon" aria-hidden="true"><i data-lucide="plus"></i></span>
                     </button>
                     <div class="accordion-body">
                         <p>Alternating heavy nitrogen feeders (such as maize or cotton) with legumes (such as groundnut or pulses) helps restore nitrogen through root-nodule fixation and disrupts recurring pest cycles.</p>
@@ -350,7 +370,9 @@
     <aside class="chat-drawer" id="advisor-drawer" aria-label="Agronomy advisor chat">
         <div class="drawer-header">
             <h3>TerraPlan Advisor</h3>
-            <button type="button" class="btn-close-drawer" id="close-drawer-btn" aria-label="Close advisor">&times;</button>
+            <button type="button" class="btn-close-drawer" id="close-drawer-btn" aria-label="Close advisor">
+                <i data-lucide="x" aria-hidden="true"></i>
+            </button>
         </div>
         <div class="drawer-body" id="chat-history-box">
             <div class="chat-msg ai-msg">
@@ -360,7 +382,10 @@
         <div class="drawer-footer">
             <form id="chat-drawer-form">
                 <input type="text" id="chat-user-input" placeholder="Ask about fertilizers, pests, rainfall..." autocomplete="off">
-                <button type="submit" class="btn btn-primary">Send</button>
+                <button type="submit" class="btn btn-primary">
+                    <span>Send</span>
+                    <i data-lucide="send" aria-hidden="true"></i>
+                </button>
             </form>
         </div>
     </aside>
