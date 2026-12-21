@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TerraPlan — Smart Agriculture Intelligence Platform</title>
+    <title>TerraPlan — Farm Planning &amp; Agronomy Tool</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
@@ -14,29 +14,50 @@
 
     <header class="navbar">
         <div class="nav-container">
-            <a href="#" class="brand-logo">
-                <span class="brand-icon">🌱</span>
-                <span class="brand-text">TerraPlan</span>
-            </a>
-            <nav class="nav-links">
+            <a href="#" class="brand-logo">TerraPlan</a>
+            <nav class="nav-links" aria-label="Primary">
                 <a href="#planner">Crop Planner</a>
                 <a href="#recommendations">Crop Matcher</a>
-                <a href="#dashboard">Farm Dashboard</a>
-                <a href="#knowledge">Knowledge Hub</a>
+                <a href="#knowledge">Reference</a>
             </nav>
-            <button class="btn btn-primary" id="open-advisor-btn">💬 Ask Agri-Advisor</button>
+            <button type="button" class="btn btn-primary" id="open-advisor-btn">Ask Advisor</button>
         </div>
     </header>
 
     <section class="hero-section">
-        <div class="hero-overlay"></div>
-        <div class="hero-content">
-            <span class="badge-pill">AI-Powered Agricultural Operating System</span>
-            <h1 class="hero-title">Plan Smarter. Grow Better.</h1>
-            <p class="hero-subtitle">Transform your land size, soil conditions, live weather forecasts, and market trends into a precision crop-growing strategy.</p>
-            <div class="hero-cta-group">
-                <a href="#planner" class="btn btn-primary btn-lg">Start Farm Strategy</a>
-                <button class="btn btn-secondary btn-lg" id="hero-quick-match-btn">Find What To Grow</button>
+        <div class="hero-grid">
+            <div class="hero-copy">
+                <h1 class="hero-title">Plan every acre before you sow.</h1>
+                <p class="hero-subtitle">Enter your crop, location, field size, and soil readings to generate a weather-checked planting window, target seed count, N-P-K deficit, irrigation zoning, and an estimated ₹ budget.</p>
+                <div class="hero-cta-group">
+                    <a href="#planner" class="btn btn-primary btn-lg">Build Farm Plan</a>
+                    <button type="button" class="btn btn-outline btn-lg" id="hero-quick-match-btn">Match a Crop</button>
+                </div>
+            </div>
+            <div class="hero-ledger" aria-label="Plan contents">
+                <h2 class="ledger-heading">Included in every plan</h2>
+                <dl class="hairline-list">
+                    <div class="hairline-row">
+                        <dt>Planting window</dt>
+                        <dd>Checked against live local weather</dd>
+                    </div>
+                    <div class="hairline-row">
+                        <dt>Seed population</dt>
+                        <dd>Calculated from row spacing &amp; area</dd>
+                    </div>
+                    <div class="hairline-row">
+                        <dt>N-P-K deficit</dt>
+                        <dd>Soil card or regional baseline</dd>
+                    </div>
+                    <div class="hairline-row">
+                        <dt>Zones &amp; water</dt>
+                        <dd>Crop splits &amp; irrigation volume</dd>
+                    </div>
+                    <div class="hairline-row">
+                        <dt>Cost &amp; yield</dt>
+                        <dd>Estimated budget in Indian Rupees</dd>
+                    </div>
+                </dl>
             </div>
         </div>
     </section>
@@ -45,63 +66,63 @@
 
         <section class="planner-section" id="planner">
             <div class="section-header">
-                <h2>Interactive Farm Strategy Builder</h2>
-                <p>Complete the 6 steps below to generate an AI agronomic blueprint.</p>
+                <h2>Farm plan inputs</h2>
+                <p>Fill in your field details below. Calculations scale directly to your land area and units.</p>
             </div>
 
-            <div class="stepper-card">
+            <div class="planner-surface">
                 <form id="farm-planner-form">
                     <div class="form-grid">
-                        
+
                         <div class="form-group">
-                            <label class="form-label">
-                                <span class="step-num">1</span> What crop are you planning to grow?
+                            <label class="form-label" for="input-crop">
+                                <span class="step-num">01</span> Crop to grow
                             </label>
                             <input type="text" id="input-crop" class="form-control" placeholder="e.g. Tomato, Cotton, Rice, Chilli, Maize" required>
-                            <div class="tag-chips">
-                                <span class="chip" onclick="selectCrop('Tomato')">Tomato</span>
-                                <span class="chip" onclick="selectCrop('Cotton')">Cotton</span>
-                                <span class="chip" onclick="selectCrop('Rice')">Rice</span>
-                                <span class="chip" onclick="selectCrop('Chilli')">Chilli</span>
-                                <span class="chip" onclick="selectCrop('Groundnut')">Groundnut</span>
-                                <span class="chip" onclick="selectCrop('Maize')">Maize</span>
+                            <div class="tag-chips" role="group" aria-label="Common crops">
+                                <button type="button" class="chip" data-crop="Tomato">Tomato</button>
+                                <button type="button" class="chip" data-crop="Cotton">Cotton</button>
+                                <button type="button" class="chip" data-crop="Rice">Rice</button>
+                                <button type="button" class="chip" data-crop="Chilli">Chilli</button>
+                                <button type="button" class="chip" data-crop="Groundnut">Groundnut</button>
+                                <button type="button" class="chip" data-crop="Maize">Maize</button>
                             </div>
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label">
-                                <span class="step-num">2</span> Where is your farm located?
+                            <label class="form-label" for="input-location">
+                                <span class="step-num">02</span> Farm location
                             </label>
                             <div class="input-with-action">
                                 <input type="text" id="input-location" class="form-control" placeholder="Village, District, or State" required>
-                                <button type="button" class="btn-input-addon" id="btn-detect-gps" title="Use GPS Location">📍 Auto-Detect</button>
+                                <button type="button" class="btn-input-addon" id="btn-detect-gps" title="Use device GPS coordinates">Use GPS</button>
                             </div>
-                            <small class="form-caption" id="location-geo-status">Provides local weather & climate context</small>
+                            <small class="form-caption" id="location-geo-status">Provides local weather &amp; climate context</small>
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label">
-                                <span class="step-num">3</span> Select Farm Soil Type
+                            <label class="form-label" for="input-soil-type">
+                                <span class="step-num">03</span> Soil type
                             </label>
                             <select id="input-soil-type" class="form-select" required>
-                                <option value="Auto-Detect (Determine based on location)" selected>✨ Auto-Detect (Based on Location)</option>
+                                <option value="Auto-Detect (Determine based on location)" selected>Auto-detect from location</option>
                                 <option value="Black Cotton Soil / Regur">Black Cotton Soil / Regur (Deccan Plateau)</option>
-                                <option value="Red & Yellow Sandy Loam">Red & Yellow Sandy Loam</option>
-                                <option value="Alluvial / Delta Soil">Alluvial Soil (River Plains & Deltas)</option>
+                                <option value="Red & Yellow Sandy Loam">Red &amp; Yellow Sandy Loam</option>
+                                <option value="Alluvial / Delta Soil">Alluvial Soil (River Plains &amp; Deltas)</option>
                                 <option value="Clay Loam / Heavy Wetland Soil">Clay Loam / Heavy Wetland (Paddy Field)</option>
-                                <option value="Laterite Soil">Laterite Soil (High Rainfall & Coastal)</option>
+                                <option value="Laterite Soil">Laterite Soil (High Rainfall &amp; Coastal)</option>
                                 <option value="Arid / Desert Sandy Soil">Arid / Desert Sandy Soil</option>
                                 <option value="Saline / Alkaline Soil">Saline / Alkaline Soil</option>
                             </select>
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label">
-                                <span class="step-num">4</span> How much land do you have?
+                            <label class="form-label" for="input-land-size">
+                                <span class="step-num">04</span> Land area
                             </label>
                             <div class="input-group-split">
-                                <input type="number" step="0.1" id="input-land-size" class="form-control" placeholder="5" required>
-                                <select id="input-land-unit" class="form-select">
+                                <input type="number" step="0.1" min="0.1" id="input-land-size" class="form-control" placeholder="e.g. 2.5" required>
+                                <select id="input-land-unit" class="form-select" aria-label="Land area unit">
                                     <option value="Acres" selected>Acres</option>
                                     <option value="Hectares">Hectares</option>
                                     <option value="Cents">Cents</option>
@@ -112,179 +133,135 @@
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label">
-                                <span class="step-num">5</span> Soil Health Card (Current N-P-K levels)
+                            <label class="form-label" for="input-soil-n">
+                                <span class="step-num">05</span> Soil Health Card (N-P-K kg/acre)
                             </label>
-                            <div class="input-group-split">
-                                <input type="number" step="0.1" id="input-soil-n" class="form-control" placeholder="N (kg/ac)">
-                                <input type="number" step="0.1" id="input-soil-p" class="form-control" placeholder="P (kg/ac)">
-                                <input type="number" step="0.1" id="input-soil-k" class="form-control" placeholder="K (kg/ac)">
+                            <div class="input-group-triple">
+                                <input type="number" step="0.1" min="0" id="input-soil-n" class="form-control" placeholder="N" aria-label="Nitrogen in kg per acre">
+                                <input type="number" step="0.1" min="0" id="input-soil-p" class="form-control" placeholder="P" aria-label="Phosphorus in kg per acre">
+                                <input type="number" step="0.1" min="0" id="input-soil-k" class="form-control" placeholder="K" aria-label="Potassium in kg per acre">
                             </div>
-                            <div class="checkbox-wrapper" style="margin-top: 8px;">
+                            <div class="checkbox-wrapper">
                                 <input type="checkbox" id="check-unknown-soil">
-                                <label for="check-unknown-soil">I don't have a soil test (Use regional averages)</label>
+                                <label for="check-unknown-soil">No soil test available (use regional baseline)</label>
                             </div>
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label">
-                                <span class="step-num">6</span> Current selling/mandi price (Optional)
+                            <label class="form-label" for="input-market-price">
+                                <span class="step-num">06</span> Current mandi price (optional)
                             </label>
-                            <input type="text" id="input-market-price" class="form-control" placeholder="e.g. ₹25/kg, ₹4,500/quintal">
+                            <input type="text" id="input-market-price" class="form-control" placeholder="e.g. ₹25/kg or ₹4,500/quintal">
                             <div class="checkbox-wrapper">
                                 <input type="checkbox" id="check-unknown-price">
-                                <label for="check-unknown-price">I don't know current price (Fetch latest data)</label>
+                                <label for="check-unknown-price">Skip price (estimate from seasonal range)</label>
                             </div>
                         </div>
 
                     </div>
 
                     <div class="planner-footer">
-                        <button type="submit" class="btn btn-primary btn-xl" id="btn-generate-plan">
-                            ⚡ Generate Comprehensive Farm Plan
-                        </button>
+                        <span class="planner-note">All financial estimates are returned in Indian Rupees (₹).</span>
+                        <button type="submit" class="btn btn-primary btn-lg" id="btn-generate-plan">Generate Farm Plan</button>
                     </div>
                 </form>
             </div>
         </section>
 
-        <section class="results-section" id="results-display" style="display: none;">
-            
+        <section class="results-section" id="results-display" style="display: none;" aria-live="polite">
+
             <div class="results-banner">
                 <div>
-                    <h2 id="out-crop-title">Farm Blueprint: Tomato</h2>
-                    <p id="out-crop-subtitle">5.0 Acres • Guntur District • Summer / Kharif Season</p>
+                    <h2 id="out-crop-title">Farm Plan</h2>
+                    <p id="out-crop-subtitle">—</p>
                 </div>
-                <div class="banner-status-pill" id="out-planting-status">Optimal Planting Window Active</div>
+                <span class="banner-status" id="out-planting-status">—</span>
             </div>
 
-            <div class="dashboard-grid">
-                
-                <div class="dash-card">
-                    <div class="dash-card-header">
-                        <span class="card-icon">🌦️</span>
-                        <h3>Weather Impact & Directives</h3>
+            <div class="overview-split">
+
+                <div class="overview-main">
+                    <div class="panel-block">
+                        <div class="panel-header">
+                            <h3>Weather &amp; planting window</h3>
+                            <div class="weather-readout">
+                                <span class="temp-value" id="out-temp">—</span>
+                                <span class="cond-text" id="out-cond">—</span>
+                            </div>
+                        </div>
+                        <p class="impact-text" id="out-weather-impact">—</p>
+                        <div class="callout-strip" id="out-irrigation-directive">—</div>
                     </div>
-                    <div class="dash-card-body">
-                        <div class="weather-brief" id="out-weather-brief">
-                            <span class="temp-badge" id="out-temp">28°C</span>
-                            <span class="cond-text" id="out-cond">Scattered Clouds</span>
+
+                    <div class="panel-block panel-divided">
+                        <div class="panel-header">
+                            <h3>Market outlook</h3>
+                            <span class="trend-tag trend-stable" id="out-market-trend">—</span>
                         </div>
-                        <p class="impact-text" id="out-weather-impact">Moderate soil moisture levels. Heavy precipitation not expected within 72 hours.</p>
-                        <div class="highlight-box" id="out-irrigation-directive">
-                            <strong>💧 Irrigation Rule:</strong> Apply standard 4-day cycle.
+                        <div class="market-inline">
+                            <span class="stat-label">Estimated price range</span>
+                            <span class="price-val" id="out-market-price">—</span>
                         </div>
+                        <p class="market-summary" id="out-market-reason">—</p>
                     </div>
                 </div>
 
-                <div class="dash-card">
-                    <div class="dash-card-header">
-                        <span class="card-icon">📈</span>
-                        <h3>Market & Pricing Intelligence</h3>
-                    </div>
-                    <div class="dash-card-body">
-                        <div class="market-stat-row">
-                            <div>
-                                <span class="stat-label">Market Trend</span>
-                                <span class="trend-badge trend-up" id="out-market-trend">📈 Rising</span>
-                            </div>
-                            <div>
-                                <span class="stat-label">Est. Range</span>
-                                <span class="price-val" id="out-market-price">₹28 - ₹34 / kg</span>
-                            </div>
-                        </div>
-                        <p class="market-summary" id="out-market-reason">High festive demand expected during scheduled harvest period.</p>
-                    </div>
-                </div>
-
-                <div class="dash-card">
-                    <div class="dash-card-header">
-                        <span class="card-icon">💰</span>
-                        <h3>Estimated Financial Economics</h3>
-                    </div>
-                    <div class="dash-card-body">
-                        <div class="economics-list">
-                            <div class="econ-item"><span>Est. Investment:</span> <strong id="out-inv">₹1,20,000</strong></div>
-                            <div class="econ-item"><span>Expected Yield:</span> <strong id="out-yield">14-18 Tons</strong></div>
-                            <div class="econ-item"><span>Expected Revenue:</span> <strong id="out-rev">₹3,40,000</strong></div>
-                            <div class="econ-item highlight-profit"><span>Est. Net Profit:</span> <strong id="out-profit">₹2,20,000</strong></div>
-                        </div>
-                        <small class="disclaimer-text">*Estimations only. Non-guaranteed subject to market volatility.</small>
-                    </div>
-                </div>
-
-                <div class="dash-card">
-                    <div class="dash-card-header">
-                        <span class="card-icon">📡</span>
-                        <h3>Live ESP32 Hardware Integration</h3>
-                    </div>
-                    <div class="dash-card-body">
-                        <div class="market-stat-row" style="margin-bottom: 15px;">
-                            <div>
-                                <span class="stat-label">Soil Moisture %</span>
-                                <span class="price-val" id="moisture-display" style="color: #0277bd;">Connecting...</span>
-                            </div>
-                        </div>
-                        <div class="highlight-box">
-                            <strong>💧 Irrigation Action:</strong> 
-                            <span id="irrigation-display">Initializing sensor link...</span>
-                        </div>
-                        <small class="disclaimer-text" style="display: block; margin-top: 10px;">*Data streams live from field hardware every 3 seconds.</small>
-                    </div>
-                </div>
+                <aside class="overview-ledger" aria-label="Estimated economics">
+                    <h3>Estimated economics (₹)</h3>
+                    <dl class="economics-list">
+                        <div class="econ-item"><dt>Est. investment</dt><dd id="out-inv">—</dd></div>
+                        <div class="econ-item"><dt>Expected yield</dt><dd id="out-yield">—</dd></div>
+                        <div class="econ-item"><dt>Expected revenue</dt><dd id="out-rev">—</dd></div>
+                        <div class="econ-item highlight-profit"><dt>Est. net profit</dt><dd id="out-profit">—</dd></div>
+                    </dl>
+                    <small class="disclaimer-text">Advisory estimate only. Actual returns depend on local yields and mandi prices.</small>
+                </aside>
 
             </div>
 
             <div class="dual-panel-grid">
-                
-                <div class="dash-card">
-                    <div class="dash-card-header">
-                        <span class="card-icon">🗺️</span>
-                        <h3>Smart Cultivation & Water Zones</h3>
+
+                <div class="panel-card">
+                    <div class="panel-card-header">
+                        <h3>Cultivation zones &amp; water plan</h3>
                     </div>
-                    <div class="dash-card-body chart-flex-container">
+                    <div class="chart-stack">
                         <div class="chart-wrapper">
                             <canvas id="landDivisionChart"></canvas>
                         </div>
-                        <div class="land-details-list" id="out-land-details" style="max-height: 380px; overflow-y: auto; padding-right: 10px;">
-                            </div>
+                        <div class="land-details-list" id="out-land-details"></div>
                     </div>
                 </div>
 
-                <div class="dash-card">
-                    <div class="dash-card-header">
-                        <span class="card-icon">⏱️</span>
-                        <h3>Crop Lifecycle & Milestones</h3>
+                <div class="panel-card">
+                    <div class="panel-card-header">
+                        <h3>Crop lifecycle &amp; milestones</h3>
                     </div>
-                    <div class="dash-card-body">
-                        <div class="timeline-container" id="out-timeline-stages">
-                            </div>
-                    </div>
+                    <div class="timeline-container" id="out-timeline-stages"></div>
                 </div>
 
             </div>
 
-            <div class="dash-card full-width-card">
-                <div class="dash-card-header">
-                    <span class="card-icon">🌱</span>
-                    <h3>Technical Agronomic Execution Guide</h3>
-                </div>
-                <div class="dash-card-body agronomy-grid">
+            <div class="execution-section">
+                <h3 class="execution-heading">Agronomic execution guide</h3>
+                <div class="agronomy-grid">
                     <div class="agro-block">
-                        <h4>🚜 Land Preparation & Spacing</h4>
-                        <p id="out-landprep">Deep plowing followed by rotavator leveling.</p>
-                        <p><strong>Spacing:</strong> <span id="out-spacing">60cm x 45cm</span></p>
+                        <h4>Land preparation &amp; spacing</h4>
+                        <p id="out-landprep">—</p>
+                        <div class="spacing-block">
+                            <strong>Spacing:</strong> <span id="out-spacing">—</span>
+                        </div>
                     </div>
                     <div class="agro-block">
-                        <h4>🧪 Fertilizer & Nutrition</h4>
+                        <h4>Fertilizer &amp; nutrition</h4>
                         <ul id="out-fertilizers" class="styled-bullet-list"></ul>
                     </div>
                     <div class="agro-block">
-                        <h4>🐛 Pest & Disease Protection</h4>
+                        <h4>Pest &amp; disease protection</h4>
                         <ul id="out-pests" class="styled-bullet-list"></ul>
                     </div>
                     <div class="agro-block">
-                        <h4>✅ Immediate Next Actions (Today)</h4>
+                        <h4>Immediate actions</h4>
                         <ul id="out-actions" class="action-check-list"></ul>
                     </div>
                 </div>
@@ -293,67 +270,76 @@
         </section>
 
         <section class="matcher-section" id="recommendations">
-            <div class="matcher-card">
+            <div class="matcher-band">
                 <div class="matcher-text">
-                    <h2>Unsure what crop to grow on your land?</h2>
-                    <p>Let TerraPlan evaluate your soil type, water source, and current market season to recommend the top 3 high-yield crops.</p>
+                    <h2>Unsure what to sow on this land?</h2>
+                    <p>Evaluate your soil class and irrigation setup to shortlist three suitable crops with duration and return estimates in ₹.</p>
                 </div>
                 <div class="matcher-controls">
                     <div class="matcher-field">
-                        <label for="rec-soil">Soil Classification</label>
-                        <select id="rec-soil" class="form-select select-wide">
-                            <option value="Alluvial Soil (River Plains & Deltas)">Alluvial Soil (Indo-Gangetic Plains & Coastal Deltas)</option>
+                        <label for="rec-soil">Soil classification</label>
+                        <select id="rec-soil" class="form-select select-control">
+                            <option value="Alluvial Soil (River Plains & Deltas)">Alluvial Soil (Indo-Gangetic Plains &amp; Coastal Deltas)</option>
                             <option value="Black Cotton Soil / Regur (Deccan Traps)" selected>Black Cotton Soil / Regur (Deccan Plateau)</option>
-                            <option value="Red & Yellow Sandy Loam">Red & Yellow Sandy Loam (Southern & Eastern India)</option>
-                            <option value="Laterite Soil (High Rainfall & Hills)">Laterite Soil (Western Ghats & Coastal Belts)</option>
-                            <option value="Coastal Sandy Alluvial">Coastal Sandy Alluvial (East & West Coastline)</option>
+                            <option value="Red & Yellow Sandy Loam">Red &amp; Yellow Sandy Loam (Southern &amp; Eastern India)</option>
+                            <option value="Laterite Soil (High Rainfall & Hills)">Laterite Soil (Western Ghats &amp; Coastal Belts)</option>
+                            <option value="Coastal Sandy Alluvial">Coastal Sandy Alluvial (East &amp; West Coastline)</option>
                             <option value="Arid / Desert Sandy Soil">Arid / Desert Sandy Soil (Northwestern Plains)</option>
-                            <option value="Mountain & Forest Humus Soil">Mountain & Forest Humus Soil (Hilly Terrains)</option>
+                            <option value="Mountain & Forest Humus Soil">Mountain &amp; Forest Humus Soil (Hilly Terrains)</option>
                             <option value="Clay Loam / Heavy Wetland Soil">Clay Loam / Heavy Wetland Soil (Paddy Fields)</option>
-                            <option value="Saline / Alkaline Soil">Saline / Alkaline Soil (Canal & Coastal Basins)</option>
-                            <option value="Peaty & Marshy Soil">Peaty & Marshy Soil (High Organic Lowlands)</option>
+                            <option value="Saline / Alkaline Soil">Saline / Alkaline Soil (Canal &amp; Coastal Basins)</option>
+                            <option value="Peaty & Marshy Soil">Peaty &amp; Marshy Soil (High Organic Lowlands)</option>
                         </select>
                     </div>
 
                     <div class="matcher-field">
-                        <label for="rec-water">Irrigation Infrastructure</label>
-                        <select id="rec-water" class="form-select select-wide">
+                        <label for="rec-water">Irrigation source</label>
+                        <select id="rec-water" class="form-select select-control">
                             <option value="Borewell + Drip / Micro-Irrigation">Borewell + Drip / Micro-Irrigation</option>
                             <option value="Canal / River Surface Gravity Flow">Canal / River Flow Irrigation</option>
                             <option value="Open Well + Sprinkler Irrigation">Open Well + Sprinkler System</option>
                             <option value="Farm Pond / Tank Storage">Farm Pond / Rainwater Tank Storage</option>
-                            <option value="Rainfed (Monsoon Dependent)">Rainfed (100% Monsoon Dependent)</option>
+                            <option value="Rainfed (Monsoon Dependent)">Rainfed (Monsoon Dependent)</option>
                         </select>
                     </div>
 
-                    <button class="btn btn-primary btn-match" id="btn-run-matcher">Run Crop Matcher</button>
+                    <button type="button" class="btn btn-primary btn-match" id="btn-run-matcher">Match Crops</button>
                 </div>
             </div>
-            <div id="matcher-results" class="matcher-results-grid" style="display: none;"></div>
+            <div id="matcher-results" class="matcher-results-list" style="display: none;"></div>
         </section>
 
         <section class="knowledge-section" id="knowledge">
-            <div class="section-header">
-                <h2>Agricultural Knowledge Center</h2>
-                <p>Essential agronomy principles and smart farming techniques.</p>
+            <div class="section-header section-header-left">
+                <h2>Agronomy reference</h2>
+                <p>Core principles behind the spacing, nutrition, and rotation suggestions in your plan.</p>
             </div>
             <div class="accordion-container">
                 <div class="accordion-item">
-                    <button class="accordion-header">💧 Drip Irrigation vs. Flood Irrigation Efficiency <span>+</span></button>
+                    <button type="button" class="accordion-header" aria-expanded="false">
+                        <span>Drip vs. flood irrigation efficiency</span>
+                        <span class="accordion-icon" aria-hidden="true">+</span>
+                    </button>
                     <div class="accordion-body">
-                        <p>Drip irrigation delivers water and nutrients directly to plant root zones, saving 40-60% of water compared to traditional flood irrigation while mitigating fungal diseases caused by standing water.</p>
+                        <p>Drip irrigation delivers water and nutrients directly to the root zone, lowering evaporation losses and reducing fungal pressure caused by standing water compared with flood irrigation.</p>
                     </div>
                 </div>
                 <div class="accordion-item">
-                    <button class="accordion-header">🧪 Balancing N-P-K & Micronutrients <span>+</span></button>
+                    <button type="button" class="accordion-header" aria-expanded="false">
+                        <span>Balancing N-P-K and micronutrients</span>
+                        <span class="accordion-icon" aria-hidden="true">+</span>
+                    </button>
                     <div class="accordion-body">
-                        <p>Nitrogen (N) supports vegetative and leaf canopy growth, Phosphorus (P) accelerates root development and early flowering, and Potassium (K) enhances drought resistance, disease tolerance, and fruit size.</p>
+                        <p>Nitrogen (N) drives vegetative and leaf canopy growth, Phosphorus (P) supports root establishment and early flowering, and Potassium (K) improves stress tolerance and fruit quality.</p>
                     </div>
                 </div>
                 <div class="accordion-item">
-                    <button class="accordion-header">🌾 Crop Rotation Benefits <span>+</span></button>
+                    <button type="button" class="accordion-header" aria-expanded="false">
+                        <span>Why crop rotation matters</span>
+                        <span class="accordion-icon" aria-hidden="true">+</span>
+                    </button>
                     <div class="accordion-body">
-                        <p>Alternating heavy nitrogen consumers (like Maize or Cotton) with legumes (like Groundnut or Pulses) replenishes natural soil nitrogen through root-nodule rhizobia and breaks recurring insect life cycles.</p>
+                        <p>Alternating heavy nitrogen feeders (such as maize or cotton) with legumes (such as groundnut or pulses) helps restore nitrogen through root-nodule fixation and disrupts recurring pest cycles.</p>
                     </div>
                 </div>
             </div>
@@ -361,30 +347,29 @@
 
     </main>
 
-    <aside class="chat-drawer" id="advisor-drawer">
+    <aside class="chat-drawer" id="advisor-drawer" aria-label="Agronomy advisor chat">
         <div class="drawer-header">
-            <div class="drawer-title">
-                <span>🌱</span>
-                <h3>TerraPlan Advisor</h3>
-            </div>
-            <button class="btn-close-drawer" id="close-drawer-btn">&times;</button>
+            <h3>TerraPlan Advisor</h3>
+            <button type="button" class="btn-close-drawer" id="close-drawer-btn" aria-label="Close advisor">&times;</button>
         </div>
         <div class="drawer-body" id="chat-history-box">
             <div class="chat-msg ai-msg">
-                Welcome to TerraPlan 🌱<br><br>
-                I am your digital agricultural consultant. Ask me any agronomic question regarding crop suitability, pest symptoms, fertilizer schedules, or market timing!
+                Ask about crop suitability, pest symptoms, fertilizer schedules, or planting timing for your active field details.
             </div>
         </div>
         <div class="drawer-footer">
             <form id="chat-drawer-form">
-                <input type="text" id="chat-user-input" placeholder="Ask about fertilizers, pests, rain..." autocomplete="off">
+                <input type="text" id="chat-user-input" placeholder="Ask about fertilizers, pests, rainfall..." autocomplete="off">
                 <button type="submit" class="btn btn-primary">Send</button>
             </form>
         </div>
     </aside>
 
     <footer class="site-footer">
-        <p>© 2026 TerraPlan Agricultural Intelligence Platform. Designed for modern landowners, students, and agronomists.</p>
+        <div class="footer-inner">
+            <span>TerraPlan</span>
+            <p>Practical crop planning for Indian farms. Generated budgets and timelines are advisory estimates only.</p>
+        </div>
     </footer>
 
     <script src="/static/js/script.js"></script>
