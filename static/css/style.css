@@ -160,9 +160,9 @@ svg.lucide {
     background-color: var(--hero-blue);
     color: var(--white);
     overflow: hidden;
-    min-height: 920px;
     display: flex;
     flex-direction: column;
+    padding-bottom: 180px;
 }
 
 .navbar {
@@ -287,9 +287,9 @@ svg.lucide {
    ========================================== */
 .hero-dashboard {
     position: relative;
-    z-index: 6;
+    z-index: 14;
     width: min(980px, calc(100% - 32px));
-    height: 410px;
+    height: 390px;
     margin: 0 auto;
     background-color: var(--white);
     color: var(--ink);
@@ -483,7 +483,8 @@ svg.lucide {
     position: relative;
     width: 560px;
     height: 270px;
-    transform-origin: top left;
+    margin: 0 auto;
+    transform-origin: top center;
 }
 
 .hd-connectors {
@@ -557,11 +558,10 @@ svg.lucide {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -24px;
-    z-index: 12;
+    bottom: -14px;
+    z-index: 10;
     width: 100%;
-    aspect-ratio: 21 / 9;
-    max-height: 360px;
+    height: 220px;
     pointer-events: none;
     overflow: hidden;
 }
@@ -2147,7 +2147,7 @@ svg.lucide {
 
 @media (max-width: 560px) {
     .hero-section {
-        min-height: 760px;
+        padding-bottom: 130px;
     }
 
     .hero-copy {
@@ -2157,6 +2157,10 @@ svg.lucide {
     .hero-dashboard {
         height: 360px;
         overflow: hidden;
+    }
+
+    .hero-hills {
+        height: 155px;
     }
 
     .hd-canvas {

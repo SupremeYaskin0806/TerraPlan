@@ -333,9 +333,9 @@ function initHeroWorkflow() {
 
     const nodes = Array.from(canvas.querySelectorAll('.hd-node'));
     const defaults = {
-        trigger: { left: 24, top: 86 },
-        soil: { left: 290, top: 28 },
-        zones: { left: 290, top: 152 }
+        trigger: { left: 24, top: 80 },
+        soil: { left: 290, top: 20 },
+        zones: { left: 290, top: 140 }
     };
 
     let zoom = 100;
