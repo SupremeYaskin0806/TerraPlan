@@ -1,6 +1,7 @@
 import os
 import json
 import time
+import hashlib
 import threading
 import requests
 from collections import defaultdict, deque
@@ -42,6 +43,23 @@ def get_weather_api_key():
     return (os.environ.get("WEATHER_API_KEY") or "").strip()
 
 
+def _compute_asset_version():
+    """Returns a short content hash of CSS/JS so deploys always bust browser caches."""
+    h = hashlib.sha256()
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    for rel in ("static/css/style.css", "static/js/script.js"):
+        full = os.path.join(base_dir, rel)
+        try:
+            with open(full, "rb") as f:
+                h.update(f.read())
+        except OSError:
+            pass
+    return h.hexdigest()[:10]
+
+
+ASSET_VERSION = _compute_asset_version()
+
+
 @app.context_processor
 def inject_site_globals():
     ga_id = (os.environ.get("GA_MEASUREMENT_ID") or "").strip()
@@ -52,6 +70,7 @@ def inject_site_globals():
         "ga_measurement_id": ga_id,
         "plausible_domain": plausible_domain,
         "current_year": datetime.now().year,
+        "asset_v": ASSET_VERSION,
     }
 
 
@@ -86,7 +105,12 @@ def add_security_and_cache_headers(response):
             "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
         )
     if request.path.startswith("/static/"):
-        response.headers["Cache-Control"] = "public, max-age=604800"
+        if request.args.get("v"):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        elif request.path.endswith((".css", ".js")):
+            response.headers["Cache-Control"] = "no-cache, must-revalidate"
+        else:
+            response.headers["Cache-Control"] = "public, max-age=604800"
     return response
 
 

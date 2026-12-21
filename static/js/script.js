@@ -329,19 +329,217 @@ function initHeroWorkflow() {
     const zoomLabel = document.getElementById('hd-zoom-label');
     const resetBtn = document.getElementById('hd-reset-nodes');
     const dragHint = document.getElementById('hd-drag-hint');
+    const breadcrumbEl = document.getElementById('hd-breadcrumb-current');
+    const statusTagEl = document.getElementById('hd-status-tag');
+    const inspTitle = document.getElementById('hd-inspector-title');
+    const inspText = document.getElementById('hd-inspector-text');
+    const inspAction = document.getElementById('hd-inspector-action');
+
+    const tabBtns = Array.from(document.querySelectorAll('[data-hd-tab]'));
+    const tabPanels = Array.from(document.querySelectorAll('[data-hd-panel]'));
+
+    const tabLabels = {
+        workflow: 'Plan Blueprint',
+        weather: 'Weather Check',
+        soil: 'Seed & N-P-K',
+        matcher: 'Crop Matcher'
+    };
+
+    const nodeDetails = {
+        trigger: {
+            title: 'Planting Window',
+            text: 'Checks your crop against live local temperature, humidity, and rainfall.',
+            actionLabel: 'Edit location',
+            target: '#input-location'
+        },
+        soil: {
+            title: 'Seed & N-P-K',
+            text: 'Calculates target plant population (with 10% buffer) and exact N-P-K deficits.',
+            actionLabel: 'Enter soil card',
+            target: '#input-soil-n'
+        },
+        zones: {
+            title: 'Zones & Budget',
+            text: 'Splits acreage into crop and irrigation zones with estimated ₹ returns.',
+            actionLabel: 'Open planner',
+            target: '#planner'
+        }
+    };
+
+    let selectedNodeKey = 'trigger';
+
+    function jumpTo(selector) {
+        const el = document.querySelector(selector);
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (el.matches('input, select, textarea, button')) {
+            setTimeout(() => {
+                try {
+                    el.focus({ preventScroll: true });
+                } catch (_err) {}
+            }, 350);
+        }
+    }
+
+    function updateInspector(key) {
+        const info = nodeDetails[key] || nodeDetails.trigger;
+        selectedNodeKey = key;
+        if (inspTitle) inspTitle.textContent = info.title;
+        if (inspText) inspText.textContent = info.text;
+        if (inspAction) inspAction.textContent = info.actionLabel;
+        if (canvas) {
+            canvas.querySelectorAll('.hd-node').forEach((n) => {
+                n.classList.toggle('hd-node-selected', n.dataset.node === key);
+            });
+        }
+    }
+
+    if (inspAction) {
+        inspAction.addEventListener('click', () => {
+            const info = nodeDetails[selectedNodeKey] || nodeDetails.trigger;
+            jumpTo(info.target);
+        });
+    }
+
+    // Sidebar tab switching
+    tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const tab = btn.dataset.hdTab;
+            tabBtns.forEach((b) => {
+                const isActive = b === btn;
+                b.classList.toggle('hd-nav-active', isActive);
+                b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            });
+            tabPanels.forEach((p) => {
+                p.classList.toggle('hd-panel-active', p.dataset.hdPanel === tab);
+            });
+            if (breadcrumbEl && tabLabels[tab]) {
+                breadcrumbEl.textContent = tabLabels[tab];
+            }
+            if (tab === 'workflow') {
+                updateConnectors();
+            }
+            syncWorkspacePreview();
+        });
+    });
+
+    // Quick-jump buttons inside subviews
+    document.querySelectorAll('[data-hd-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => jumpTo(btn.dataset.hdJump));
+    });
+
+    // Sync workspace quick Crop Matcher selects with main #rec-soil / #rec-water
+    const mainRecSoil = document.getElementById('rec-soil');
+    const mainRecWater = document.getElementById('rec-water');
+    const hdRecSoil = document.getElementById('hd-rec-soil');
+    const hdRecWater = document.getElementById('hd-rec-water');
+    const hdRunMatcher = document.getElementById('hd-run-matcher');
+    const hdGpsBtn = document.getElementById('hd-gps-btn');
+
+    if (mainRecSoil && hdRecSoil) {
+        hdRecSoil.innerHTML = mainRecSoil.innerHTML;
+        hdRecSoil.value = mainRecSoil.value;
+        hdRecSoil.addEventListener('change', () => {
+            mainRecSoil.value = hdRecSoil.value;
+        });
+        mainRecSoil.addEventListener('change', () => {
+            hdRecSoil.value = mainRecSoil.value;
+        });
+    }
+
+    if (mainRecWater && hdRecWater) {
+        hdRecWater.innerHTML = mainRecWater.innerHTML;
+        hdRecWater.value = mainRecWater.value;
+        hdRecWater.addEventListener('change', () => {
+            mainRecWater.value = hdRecWater.value;
+        });
+        mainRecWater.addEventListener('change', () => {
+            hdRecWater.value = mainRecWater.value;
+        });
+    }
+
+    if (hdRunMatcher) {
+        hdRunMatcher.addEventListener('click', () => {
+            document.getElementById('recommendations')?.scrollIntoView({ behavior: 'smooth' });
+            document.getElementById('btn-run-matcher')?.click();
+        });
+    }
+
+    if (hdGpsBtn) {
+        hdGpsBtn.addEventListener('click', () => {
+            document.getElementById('btn-detect-gps')?.click();
+        });
+    }
+
+    window.syncWorkspacePreview = (weatherData = null, planLoaded = false) => {
+        const loc = document.getElementById('input-location')?.value.trim();
+        const crop = document.getElementById('input-crop')?.value.trim();
+        const size = document.getElementById('input-land-size')?.value.trim();
+        const unit = document.getElementById('input-land-unit')?.value || 'Acres';
+        const soil = document.getElementById('input-soil-type')?.value || 'Auto-detect from location';
+        const n = document.getElementById('input-soil-n')?.value.trim();
+        const p = document.getElementById('input-soil-p')?.value.trim();
+        const k = document.getElementById('input-soil-k')?.value.trim();
+        const noSoil = document.getElementById('check-unknown-soil')?.checked;
+
+        const wLoc = document.getElementById('hd-weather-loc');
+        const wTemp = document.getElementById('hd-weather-temp');
+        const wDesc = document.getElementById('hd-weather-desc');
+        const sCrop = document.getElementById('hd-soil-crop');
+        const sType = document.getElementById('hd-soil-type');
+        const sNpk = document.getElementById('hd-soil-npk');
+
+        if (wLoc) wLoc.textContent = loc || 'Not set yet';
+        if (weatherData) {
+            if (wTemp) wTemp.textContent = `${weatherData.temp}°C`;
+            if (wDesc) wDesc.textContent = weatherData.description;
+        }
+        if (sCrop) {
+            sCrop.textContent = crop ? `${crop}${size ? ` (${size} ${unit})` : ''}` : 'Not set yet';
+        }
+        if (sType) {
+            sType.textContent = soil.split('(')[0].trim();
+        }
+        if (sNpk) {
+            sNpk.textContent = noSoil || (!n && !p && !k)
+                ? 'Regional baseline'
+                : `${n || 0} / ${p || 0} / ${k || 0} kg/ac`;
+        }
+
+        const nTrigBody = document.getElementById('hd-node-trigger-body');
+        const nSoilBody = document.getElementById('hd-node-soil-body');
+        const nZonesBody = document.getElementById('hd-node-zones-body');
+        if (nTrigBody) nTrigBody.textContent = loc ? `Location: ${loc}` : 'Checked against live local weather';
+        if (nSoilBody) nSoilBody.textContent = crop ? `${crop} | ${soil.split('(')[0].trim()}` : 'Spacing math & soil card baseline';
+        if (nZonesBody) nZonesBody.textContent = size ? `${size} ${unit} split & ₹ estimate` : 'Irrigation split & estimated ₹ plan';
+
+        if (statusTagEl && planLoaded) {
+            statusTagEl.textContent = 'Plan Loaded';
+        }
+    };
+
+    // Keep preview synced while typing in the planner form
+    ['input-crop', 'input-location', 'input-land-size', 'input-land-unit', 'input-soil-type', 'input-soil-n', 'input-soil-p', 'input-soil-k', 'check-unknown-soil'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('input', () => window.syncWorkspacePreview());
+            el.addEventListener('change', () => window.syncWorkspacePreview());
+        }
+    });
+
     if (!canvas || !conn1 || !conn2) return;
 
     const nodes = Array.from(canvas.querySelectorAll('.hd-node'));
     const defaults = {
-        trigger: { left: 24, top: 80 },
-        soil: { left: 290, top: 20 },
-        zones: { left: 290, top: 140 }
+        trigger: { left: 24, top: 76 },
+        soil: { left: 290, top: 18 },
+        zones: { left: 290, top: 138 }
     };
 
     let zoom = 100;
 
     function applyZoom() {
-        const mobileScale = window.innerWidth <= 560 ? 0.68 : 1;
+        const mobileScale = window.innerWidth <= 560 ? 0.62 : 1;
         canvas.style.transform = `scale(${(zoom / 100) * mobileScale})`;
         if (zoomLabel) zoomLabel.textContent = `${zoom}%`;
     }
@@ -375,23 +573,40 @@ function initHeroWorkflow() {
         let origLeft = 0;
         let origTop = 0;
         let active = false;
+        let moved = false;
+
+        node.addEventListener('click', () => {
+            if (!moved) updateInspector(node.dataset.node);
+        });
+
+        node.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                updateInspector(node.dataset.node);
+            }
+        });
 
         node.addEventListener('pointerdown', (e) => {
             active = true;
+            moved = false;
+            updateInspector(node.dataset.node);
             node.classList.add('dragging');
             node.setPointerCapture(e.pointerId);
             startX = e.clientX;
             startY = e.clientY;
             origLeft = node.offsetLeft;
             origTop = node.offsetTop;
-            if (dragHint) dragHint.classList.add('hidden');
         });
 
         node.addEventListener('pointermove', (e) => {
             if (!active) return;
-            const factor = (zoom / 100) * (window.innerWidth <= 560 ? 0.68 : 1);
+            const factor = (zoom / 100) * (window.innerWidth <= 560 ? 0.62 : 1);
             const dx = (e.clientX - startX) / factor;
             const dy = (e.clientY - startY) / factor;
+            if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+                moved = true;
+                if (dragHint) dragHint.classList.add('hidden');
+            }
             const maxX = Math.max(0, canvas.clientWidth - node.offsetWidth);
             const maxY = Math.max(0, canvas.clientHeight - node.offsetHeight);
             node.style.left = `${Math.max(0, Math.min(maxX, origLeft + dx))}px`;
@@ -434,6 +649,7 @@ function initHeroWorkflow() {
                 }
             });
             zoom = 100;
+            if (dragHint) dragHint.classList.remove('hidden');
             applyZoom();
             updateConnectors();
         });
@@ -444,8 +660,10 @@ function initHeroWorkflow() {
         updateConnectors();
     });
 
+    updateInspector('trigger');
     applyZoom();
     updateConnectors();
+    window.syncWorkspacePreview();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -494,6 +712,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.chip[data-crop]').forEach((chip) => {
         chip.addEventListener('click', () => {
             window.selectCrop(chip.getAttribute('data-crop'));
+            if (typeof window.syncWorkspacePreview === 'function') window.syncWorkspacePreview();
         });
     });
 
@@ -911,6 +1130,9 @@ document.addEventListener('DOMContentLoaded', () => {
             .join('');
 
         renderLandChart(data.cultivation_zones || []);
+        if (typeof window.syncWorkspacePreview === 'function') {
+            window.syncWorkspacePreview(weather, true);
+        }
         refreshIcons();
     }
 

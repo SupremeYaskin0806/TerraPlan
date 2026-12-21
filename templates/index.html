@@ -29,7 +29,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
     <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
-    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/style.css?v={{ asset_v }}">
 </head>
 <body data-ga-id="{{ ga_measurement_id }}" data-plausible-domain="{{ plausible_domain }}">
 
@@ -72,7 +72,7 @@
             </p>
         </div>
 
-        <div class="hero-dashboard" aria-label="Farm planning workflow preview">
+        <div class="hero-dashboard" aria-label="Interactive farm planning workspace">
             <aside class="hd-sidebar">
                 <div class="hd-brand">
                     <span class="hd-brand-mark" aria-hidden="true">
@@ -83,12 +83,20 @@
                     <span>TerraPlan</span>
                 </div>
                 <div class="hd-section-label">Workspace</div>
-                <ul class="hd-nav">
-                    <li class="hd-nav-active"><i data-lucide="layers" aria-hidden="true"></i><span>Farm Plan</span></li>
-                    <li><i data-lucide="cloud-sun" aria-hidden="true"></i><span>Weather</span></li>
-                    <li><i data-lucide="sprout" aria-hidden="true"></i><span>Seed &amp; N-P-K</span></li>
-                    <li><i data-lucide="search" aria-hidden="true"></i><span>Crop Matcher</span></li>
-                </ul>
+                <div class="hd-nav" role="tablist" aria-label="Workspace views">
+                    <button type="button" class="hd-nav-btn hd-nav-active" role="tab" aria-selected="true" data-hd-tab="workflow">
+                        <i data-lucide="layers" aria-hidden="true"></i><span>Farm Plan</span>
+                    </button>
+                    <button type="button" class="hd-nav-btn" role="tab" aria-selected="false" data-hd-tab="weather">
+                        <i data-lucide="cloud-sun" aria-hidden="true"></i><span>Weather</span>
+                    </button>
+                    <button type="button" class="hd-nav-btn" role="tab" aria-selected="false" data-hd-tab="soil">
+                        <i data-lucide="sprout" aria-hidden="true"></i><span>Seed &amp; N-P-K</span>
+                    </button>
+                    <button type="button" class="hd-nav-btn" role="tab" aria-selected="false" data-hd-tab="matcher">
+                        <i data-lucide="search" aria-hidden="true"></i><span>Crop Matcher</span>
+                    </button>
+                </div>
             </aside>
             <div class="hd-main">
                 <div class="hd-topbar">
@@ -97,53 +105,142 @@
                         <span class="hd-sep">/</span>
                         <span>Field Strategy</span>
                         <span class="hd-sep">/</span>
-                        <strong>Plan Blueprint</strong>
+                        <strong id="hd-breadcrumb-current">Plan Blueprint</strong>
                     </div>
                     <div class="hd-top-actions">
-                        <span class="hd-status-tag">Interactive Preview</span>
+                        <span class="hd-status-tag" id="hd-status-tag">Interactive Preview</span>
                     </div>
                 </div>
-                <div class="hd-canvas-wrap" id="hd-canvas-wrap">
-                    <div class="hd-toolbar">
-                        <div class="hd-zoom-controls">
-                            <button type="button" class="hd-tool-btn" id="hd-zoom-out" aria-label="Zoom out">&minus;</button>
-                            <span id="hd-zoom-label">100%</span>
-                            <button type="button" class="hd-tool-btn" id="hd-zoom-in" aria-label="Zoom in">+</button>
-                            <button type="button" class="hd-tool-btn" id="hd-reset-nodes" aria-label="Reset workflow layout">
-                                <i data-lucide="rotate-ccw" aria-hidden="true"></i>
-                            </button>
+
+                <!-- Tab 1: Draggable Workflow Map -->
+                <div class="hd-panel hd-panel-active" data-hd-panel="workflow" role="tabpanel">
+                    <div class="hd-canvas-wrap" id="hd-canvas-wrap">
+                        <div class="hd-toolbar">
+                            <div class="hd-zoom-controls">
+                                <button type="button" class="hd-tool-btn" id="hd-zoom-out" aria-label="Zoom out">&minus;</button>
+                                <span id="hd-zoom-label">100%</span>
+                                <button type="button" class="hd-tool-btn" id="hd-zoom-in" aria-label="Zoom in">+</button>
+                                <button type="button" class="hd-tool-btn" id="hd-reset-nodes" aria-label="Reset workflow layout" title="Reset positions and zoom">
+                                    <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            <span class="hd-drag-hint" id="hd-drag-hint">Drag or click a step</span>
                         </div>
-                        <span class="hd-drag-hint" id="hd-drag-hint">Drag steps to rearrange</span>
+
+                        <div class="hd-canvas" id="hd-canvas">
+                            <svg class="hd-connectors" id="hd-connectors" aria-hidden="true">
+                                <path id="hd-conn-1" fill="none" stroke="#E8853A" stroke-width="2" stroke-dasharray="6 5" />
+                                <path id="hd-conn-2" fill="none" stroke="#E8853A" stroke-width="2" stroke-dasharray="6 5" />
+                            </svg>
+
+                            <div class="hd-node hd-node-trigger hd-node-selected" data-node="trigger" tabindex="0" style="left: 24px; top: 76px;">
+                                <div class="hd-node-head">
+                                    <span>Planting Window</span>
+                                    <i data-lucide="cloud-sun" aria-hidden="true"></i>
+                                </div>
+                                <div class="hd-node-body" id="hd-node-trigger-body">Checked against live local weather</div>
+                            </div>
+
+                            <div class="hd-node" data-node="soil" tabindex="0" style="left: 290px; top: 18px;">
+                                <div class="hd-node-head">
+                                    <span>Seed &amp; N-P-K</span>
+                                    <i data-lucide="flask-conical" aria-hidden="true"></i>
+                                </div>
+                                <div class="hd-node-body" id="hd-node-soil-body">Spacing math &amp; soil card baseline</div>
+                            </div>
+
+                            <div class="hd-node" data-node="zones" tabindex="0" style="left: 290px; top: 138px;">
+                                <div class="hd-node-head">
+                                    <span>Zones &amp; Budget</span>
+                                    <i data-lucide="indian-rupee" aria-hidden="true"></i>
+                                </div>
+                                <div class="hd-node-body" id="hd-node-zones-body">Irrigation split &amp; estimated ₹ plan</div>
+                            </div>
+                        </div>
+
+                        <div class="hd-inspector" id="hd-inspector">
+                            <div class="hd-inspector-copy">
+                                <strong id="hd-inspector-title">Planting Window</strong>
+                                <span id="hd-inspector-text">Checks your crop against live local temperature, humidity, and rainfall.</span>
+                            </div>
+                            <button type="button" class="hd-inspector-btn" id="hd-inspector-action">Edit location</button>
+                        </div>
                     </div>
+                </div>
 
-                    <div class="hd-canvas" id="hd-canvas">
-                        <svg class="hd-connectors" id="hd-connectors" aria-hidden="true">
-                            <path id="hd-conn-1" fill="none" stroke="#E8853A" stroke-width="2" stroke-dasharray="6 5" />
-                            <path id="hd-conn-2" fill="none" stroke="#E8853A" stroke-width="2" stroke-dasharray="6 5" />
-                        </svg>
-
-                        <div class="hd-node hd-node-trigger" data-node="trigger" style="left: 24px; top: 80px;">
-                            <div class="hd-node-head">
-                                <span>Planting Window</span>
-                                <i data-lucide="cloud-sun" aria-hidden="true"></i>
+                <!-- Tab 2: Weather View -->
+                <div class="hd-panel" data-hd-panel="weather" role="tabpanel">
+                    <div class="hd-subview">
+                        <div class="hd-subview-grid">
+                            <div class="hd-kv-card">
+                                <span class="hd-kv-label">Location</span>
+                                <strong id="hd-weather-loc">Not set yet</strong>
                             </div>
-                            <div class="hd-node-body">Checked against live local weather</div>
+                            <div class="hd-kv-card">
+                                <span class="hd-kv-label">Temperature</span>
+                                <strong id="hd-weather-temp">-</strong>
+                            </div>
+                            <div class="hd-kv-card">
+                                <span class="hd-kv-label">Conditions</span>
+                                <strong id="hd-weather-desc">Generate a plan for weather context</strong>
+                            </div>
                         </div>
-
-                        <div class="hd-node" data-node="soil" style="left: 290px; top: 20px;">
-                            <div class="hd-node-head">
-                                <span>Seed &amp; N-P-K</span>
-                                <i data-lucide="flask-conical" aria-hidden="true"></i>
-                            </div>
-                            <div class="hd-node-body">Spacing math &amp; soil card baseline</div>
+                        <p class="hd-subview-note" id="hd-weather-note">Enter your village, district, or use device GPS so TerraPlan checks weather conditions before calculating your sowing window.</p>
+                        <div class="hd-subview-actions">
+                            <button type="button" class="btn btn-primary" id="hd-gps-btn">
+                                <i data-lucide="map-pin" aria-hidden="true"></i>
+                                <span>Use GPS</span>
+                            </button>
+                            <button type="button" class="btn btn-outline" data-hd-jump="#input-location">Open Location Field</button>
                         </div>
+                    </div>
+                </div>
 
-                        <div class="hd-node" data-node="zones" style="left: 290px; top: 140px;">
-                            <div class="hd-node-head">
-                                <span>Zones &amp; Budget</span>
-                                <i data-lucide="indian-rupee" aria-hidden="true"></i>
+                <!-- Tab 3: Seed & N-P-K View -->
+                <div class="hd-panel" data-hd-panel="soil" role="tabpanel">
+                    <div class="hd-subview">
+                        <div class="hd-subview-grid">
+                            <div class="hd-kv-card">
+                                <span class="hd-kv-label">Crop &amp; Area</span>
+                                <strong id="hd-soil-crop">Not set yet</strong>
                             </div>
-                            <div class="hd-node-body">Irrigation split &amp; estimated ₹ plan</div>
+                            <div class="hd-kv-card">
+                                <span class="hd-kv-label">Soil Type</span>
+                                <strong id="hd-soil-type">Auto-detect from location</strong>
+                            </div>
+                            <div class="hd-kv-card">
+                                <span class="hd-kv-label">Soil Card (N-P-K)</span>
+                                <strong id="hd-soil-npk">Regional baseline</strong>
+                            </div>
+                        </div>
+                        <p class="hd-subview-note">Seed population is calculated from row spacing plus a 10% buffer, and N-P-K deficits scale directly to your entered field area.</p>
+                        <div class="hd-subview-actions">
+                            <button type="button" class="btn btn-primary" data-hd-jump="#input-soil-n">Enter Soil Readings</button>
+                            <button type="button" class="btn btn-outline" data-hd-jump="#input-land-size">Edit Land Area</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 4: Quick Crop Matcher View -->
+                <div class="hd-panel" data-hd-panel="matcher" role="tabpanel">
+                    <div class="hd-subview">
+                        <div class="hd-subview-form">
+                            <div class="hd-field">
+                                <label for="hd-rec-soil">Soil classification</label>
+                                <select id="hd-rec-soil" class="form-select"></select>
+                            </div>
+                            <div class="hd-field">
+                                <label for="hd-rec-water">Irrigation source</label>
+                                <select id="hd-rec-water" class="form-select"></select>
+                            </div>
+                        </div>
+                        <p class="hd-subview-note">Synced directly with the Crop Matcher below. Run it to shortlist three suitable crops with estimated durations and returns in ₹.</p>
+                        <div class="hd-subview-actions">
+                            <button type="button" class="btn btn-primary" id="hd-run-matcher">
+                                <i data-lucide="search" aria-hidden="true"></i>
+                                <span>Match Crops</span>
+                            </button>
+                            <button type="button" class="btn btn-outline" data-hd-jump="#recommendations">Open Matcher Section</button>
                         </div>
                     </div>
                 </div>
@@ -617,6 +714,6 @@
         </div>
     </footer>
 
-    <script src="/static/js/script.js"></script>
+    <script src="/static/js/script.js?v={{ asset_v }}"></script>
 </body>
 </html>

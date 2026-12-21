@@ -162,7 +162,7 @@ svg.lucide {
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    padding-bottom: 180px;
+    padding-bottom: 205px;
 }
 
 .navbar {
@@ -287,21 +287,21 @@ svg.lucide {
    ========================================== */
 .hero-dashboard {
     position: relative;
-    z-index: 14;
+    z-index: 15;
     width: min(980px, calc(100% - 32px));
-    height: 390px;
+    min-height: 416px;
     margin: 0 auto;
     background-color: var(--white);
     color: var(--ink);
     display: grid;
-    grid-template-columns: 188px 1fr;
-    border: 1px solid rgba(18, 49, 158, 0.16);
+    grid-template-columns: 196px 1fr;
+    border: 1px solid rgba(18, 49, 158, 0.22);
 }
 
 .hd-sidebar {
     background-color: var(--surface-soft);
     border-right: 1px solid var(--rule);
-    padding: 16px 14px;
+    padding: 16px 12px;
 }
 
 .hd-brand {
@@ -311,6 +311,7 @@ svg.lucide {
     font-weight: 600;
     font-size: 0.92rem;
     margin-bottom: 22px;
+    padding-left: 6px;
     color: var(--ink);
 }
 
@@ -334,30 +335,52 @@ svg.lucide {
 }
 
 .hd-nav {
-    list-style: none;
     display: flex;
     flex-direction: column;
     gap: 2px;
 }
 
-.hd-nav li {
+.hd-nav-btn {
+    width: 100%;
+    background: none;
+    border: 1px solid transparent;
     display: flex;
     align-items: center;
     gap: 9px;
-    padding: 8px;
+    padding: 9px 10px;
     font-size: 0.84rem;
     font-weight: 500;
     color: var(--ink-muted);
+    text-align: left;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
 }
 
-.hd-nav li svg.lucide {
+.hd-nav-btn:hover {
+    color: var(--ink);
+    opacity: 0.85;
+}
+
+.hd-nav-btn svg.lucide {
     width: 14px;
     height: 14px;
 }
 
-.hd-nav li.hd-nav-active {
+.hd-nav-btn.hd-nav-active {
     background-color: var(--canvas-grey);
+    border-color: var(--rule);
     color: var(--ink);
+    font-weight: 600;
+}
+
+.hd-panel {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+}
+
+.hd-panel.hd-panel-active {
+    display: flex;
 }
 
 .hd-main {
@@ -405,6 +428,9 @@ svg.lucide {
 .hd-canvas-wrap {
     position: relative;
     flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     background-color: var(--canvas-grey);
     background-image: radial-gradient(#C8CBD2 1px, transparent 1px);
     background-size: 19px 19px;
@@ -482,7 +508,7 @@ svg.lucide {
 .hd-canvas {
     position: relative;
     width: 560px;
-    height: 270px;
+    height: 244px;
     margin: 0 auto;
     transform-origin: top center;
 }
@@ -513,6 +539,12 @@ svg.lucide {
     cursor: grab;
     user-select: none;
     touch-action: none;
+}
+
+.hd-node.hd-node-selected {
+    border-color: var(--hero-blue);
+    outline: 1px solid var(--hero-blue);
+    outline-offset: 0;
 }
 
 .hd-node.dragging {
@@ -551,17 +583,131 @@ svg.lucide {
     line-height: 1.4;
 }
 
+.hd-inspector {
+    position: relative;
+    z-index: 5;
+    background-color: var(--white);
+    border-top: 1px solid var(--rule);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.hd-inspector-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.hd-inspector-copy strong {
+    font-size: 0.84rem;
+    color: var(--ink);
+}
+
+.hd-inspector-copy span {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+}
+
+.hd-inspector-btn {
+    background-color: var(--ink);
+    color: var(--white);
+    border: none;
+    padding: 7px 14px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.15s ease;
+}
+
+.hd-inspector-btn:hover {
+    opacity: 0.84;
+}
+
+.hd-subview {
+    flex: 1;
+    background-color: var(--canvas-grey);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.hd-subview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.hd-kv-card {
+    background-color: var(--white);
+    border: 1px solid var(--rule);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.hd-kv-label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--ink-faint);
+}
+
+.hd-kv-card strong {
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: var(--ink);
+    word-break: break-word;
+}
+
+.hd-subview-form {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+}
+
+.hd-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.hd-field label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.hd-subview-note {
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+    max-width: 60ch;
+    line-height: 1.5;
+}
+
+.hd-subview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
 /* ==========================================
-   HERO GRASS HILLS (WebGL chroma-key canvas + graceful fallbacks)
+   HERO GRASS HILLS (below dashboard, zero overlap)
    ========================================== */
 .hero-hills {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -14px;
-    z-index: 10;
+    bottom: 0;
+    z-index: 2;
     width: 100%;
-    height: 220px;
+    height: 190px;
     pointer-events: none;
     overflow: hidden;
 }
@@ -2093,7 +2239,31 @@ svg.lucide {
     }
 
     .hd-sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--rule);
+        padding: 10px 12px;
+    }
+
+    .hd-brand,
+    .hd-section-label {
         display: none;
+    }
+
+    .hd-nav {
+        flex-direction: row;
+        overflow-x: auto;
+        gap: 6px;
+    }
+
+    .hd-nav-btn {
+        width: auto;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .hd-subview-grid,
+    .hd-subview-form {
+        grid-template-columns: 1fr;
     }
 
     .usecases-header {
@@ -2147,7 +2317,7 @@ svg.lucide {
 
 @media (max-width: 560px) {
     .hero-section {
-        padding-bottom: 130px;
+        padding-bottom: 150px;
     }
 
     .hero-copy {
@@ -2155,16 +2325,29 @@ svg.lucide {
     }
 
     .hero-dashboard {
-        height: 360px;
+        min-height: 360px;
         overflow: hidden;
     }
 
     .hero-hills {
-        height: 155px;
+        height: 140px;
     }
 
     .hd-canvas {
-        transform: scale(0.68);
+        width: 100%;
+        min-width: 520px;
+        transform: scale(0.62);
+        transform-origin: top left;
+        margin: 0;
+    }
+
+    .hd-inspector {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .hd-inspector-btn {
+        width: 100%;
     }
 
     .uc-card {
