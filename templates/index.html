@@ -3,21 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TerraPlan — Farm Planning &amp; Agronomy Tool</title>
+    <title>TerraPlan | Farm Planning &amp; Agronomy Tool</title>
     <meta name="description" content="Plan crops for Indian farms with live weather-checked planting windows, seed population math, soil N-P-K deficit calculations, irrigation zoning, and estimated budgets in INR.">
     <meta name="author" content="TerraPlan">
     <meta name="robots" content="index, follow">
-    <meta name="theme-color" content="#1d5c3e">
+    <meta name="theme-color" content="#1B48E8">
     <link rel="canonical" href="{{ site_url }}/">
-    <meta property="og:title" content="TerraPlan — Farm Planning &amp; Agronomy Tool">
+    <meta property="og:title" content="TerraPlan | Farm Planning &amp; Agronomy Tool">
     <meta property="og:description" content="Turn your crop, location, field size, and soil readings into a planting window, seed count, N-P-K deficit, irrigation plan, and estimated ₹ budget.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ site_url }}/">
     <meta property="og:image" content="{{ site_url }}/static/og-image.jpg">
-    <meta property="og:image:alt" content="TerraPlan — Plan every acre before you sow">
+    <meta property="og:image:alt" content="TerraPlan: Plan every acre before you sow">
     <meta property="og:site_name" content="TerraPlan">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="TerraPlan — Farm Planning &amp; Agronomy Tool">
+    <meta name="twitter:title" content="TerraPlan | Farm Planning &amp; Agronomy Tool">
     <meta name="twitter:description" content="Practical crop planning, seed math, soil N-P-K deficits, and irrigation zoning for Indian farms.">
     <meta name="twitter:image" content="{{ site_url }}/static/og-image.jpg">
     <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
@@ -26,68 +26,257 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
     <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body data-ga-id="{{ ga_measurement_id }}" data-plausible-domain="{{ plausible_domain }}">
 
-    <header class="navbar">
-        <div class="nav-container">
-            <a href="#" class="brand-logo">TerraPlan</a>
-            <nav class="nav-links" aria-label="Primary">
-                <a href="#planner">Crop Planner</a>
-                <a href="#recommendations">Crop Matcher</a>
-                <a href="#knowledge">Reference</a>
-            </nav>
-            <button type="button" class="btn btn-primary" id="open-advisor-btn">
-                <i data-lucide="message-square" aria-hidden="true"></i>
-                <span>Ask Advisor</span>
-            </button>
-        </div>
-    </header>
-
     <section class="hero-section">
-        <div class="hero-grid">
-            <div class="hero-copy">
-                <h1 class="hero-title">Plan every acre before you sow.</h1>
-                <p class="hero-subtitle">Enter your crop, location, field size, and soil readings to generate a weather-checked planting window, target seed count, N-P-K deficit, irrigation zoning, and an estimated ₹ budget.</p>
-                <div class="hero-cta-group">
-                    <a href="#planner" class="btn btn-primary btn-lg">
-                        <span>Build Farm Plan</span>
-                        <i data-lucide="arrow-right" aria-hidden="true"></i>
-                    </a>
-                </div>
-                <p class="hero-alt-link">
-                    Not sure what to sow?
-                    <button type="button" class="inline-text-link" id="hero-quick-match-btn">Match a crop instead</button>
-                </p>
+        <header class="navbar">
+            <div class="nav-container">
+                <a href="/" class="brand-logo">
+                    <span class="brand-disc" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3C7.5 8 5 12.5 5 16a7 7 0 0 0 14 0c0-3.5-2.5-8-7-13Z"/>
+                            <path d="M12 9v10M12 14l-3-2.5M12 16l3-2.5"/>
+                        </svg>
+                    </span>
+                    <span class="brand-text">TerraPlan</span>
+                </a>
+                <nav class="nav-links" aria-label="Primary">
+                    <a href="#planner">Crop Planner</a>
+                    <a href="#recommendations">Crop Matcher</a>
+                    <a href="#knowledge">Reference</a>
+                </nav>
+                <button type="button" class="btn btn-nav-light" id="open-advisor-btn">
+                    <i data-lucide="message-square" aria-hidden="true"></i>
+                    <span>Ask Advisor</span>
+                </button>
             </div>
-            <div class="hero-ledger" aria-label="Plan contents">
-                <h2 class="ledger-heading">Included in every plan</h2>
-                <dl class="hairline-list">
-                    <div class="hairline-row">
-                        <dt>Planting window</dt>
-                        <dd>Checked against live local weather</dd>
+        </header>
+
+        <div class="hero-copy">
+            <h1 class="hero-title">Plan every acre<br>before you sow.</h1>
+            <p class="hero-subtitle">Enter your crop, location, field size, and soil readings to generate a weather-checked planting window, target seed count, N-P-K deficit, irrigation zoning, and an estimated ₹ budget.</p>
+            <div class="hero-cta-group">
+                <a href="#planner" class="btn btn-ink btn-lg">
+                    <span>Build Farm Plan</span>
+                    <i data-lucide="arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+            <p class="hero-alt-link">
+                Not sure what to sow?
+                <button type="button" class="inline-text-link-light" id="hero-quick-match-btn">Match a crop instead</button>
+            </p>
+        </div>
+
+        <div class="hero-dashboard" aria-label="Farm planning workflow preview">
+            <aside class="hd-sidebar">
+                <div class="hd-brand">
+                    <span class="hd-brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3C7.5 8 5 12.5 5 16a7 7 0 0 0 14 0c0-3.5-2.5-8-7-13Z"/>
+                        </svg>
+                    </span>
+                    <span>TerraPlan</span>
+                </div>
+                <div class="hd-section-label">Workspace</div>
+                <ul class="hd-nav">
+                    <li class="hd-nav-active"><i data-lucide="layers" aria-hidden="true"></i><span>Farm Plan</span></li>
+                    <li><i data-lucide="cloud-sun" aria-hidden="true"></i><span>Weather</span></li>
+                    <li><i data-lucide="sprout" aria-hidden="true"></i><span>Seed &amp; N-P-K</span></li>
+                    <li><i data-lucide="search" aria-hidden="true"></i><span>Crop Matcher</span></li>
+                </ul>
+            </aside>
+            <div class="hd-main">
+                <div class="hd-topbar">
+                    <div class="hd-breadcrumb">
+                        <span>TerraPlan</span>
+                        <span class="hd-sep">/</span>
+                        <span>Field Strategy</span>
+                        <span class="hd-sep">/</span>
+                        <strong>Plan Blueprint</strong>
                     </div>
-                    <div class="hairline-row">
-                        <dt>Seed population</dt>
-                        <dd>Calculated from row spacing &amp; area</dd>
+                    <div class="hd-top-actions">
+                        <span class="hd-status-tag">Interactive Preview</span>
                     </div>
-                    <div class="hairline-row">
-                        <dt>N-P-K deficit</dt>
-                        <dd>Soil card or regional baseline</dd>
+                </div>
+                <div class="hd-canvas-wrap" id="hd-canvas-wrap">
+                    <div class="hd-toolbar">
+                        <div class="hd-zoom-controls">
+                            <button type="button" class="hd-tool-btn" id="hd-zoom-out" aria-label="Zoom out">&minus;</button>
+                            <span id="hd-zoom-label">100%</span>
+                            <button type="button" class="hd-tool-btn" id="hd-zoom-in" aria-label="Zoom in">+</button>
+                            <button type="button" class="hd-tool-btn" id="hd-reset-nodes" aria-label="Reset workflow layout">
+                                <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <span class="hd-drag-hint" id="hd-drag-hint">Drag steps to rearrange</span>
                     </div>
-                    <div class="hairline-row">
-                        <dt>Zones &amp; water</dt>
-                        <dd>Crop splits &amp; irrigation volume</dd>
+
+                    <div class="hd-canvas" id="hd-canvas">
+                        <svg class="hd-connectors" id="hd-connectors" aria-hidden="true">
+                            <path id="hd-conn-1" fill="none" stroke="#E8853A" stroke-width="2" stroke-dasharray="6 5" />
+                            <path id="hd-conn-2" fill="none" stroke="#E8853A" stroke-width="2" stroke-dasharray="6 5" />
+                        </svg>
+
+                        <div class="hd-node hd-node-trigger" data-node="trigger" style="left: 24px; top: 86px;">
+                            <div class="hd-node-head">
+                                <span>Planting Window</span>
+                                <i data-lucide="cloud-sun" aria-hidden="true"></i>
+                            </div>
+                            <div class="hd-node-body">Checked against live local weather</div>
+                        </div>
+
+                        <div class="hd-node" data-node="soil" style="left: 290px; top: 28px;">
+                            <div class="hd-node-head">
+                                <span>Seed &amp; N-P-K</span>
+                                <i data-lucide="flask-conical" aria-hidden="true"></i>
+                            </div>
+                            <div class="hd-node-body">Spacing math &amp; soil card baseline</div>
+                        </div>
+
+                        <div class="hd-node" data-node="zones" style="left: 290px; top: 152px;">
+                            <div class="hd-node-head">
+                                <span>Zones &amp; Budget</span>
+                                <i data-lucide="indian-rupee" aria-hidden="true"></i>
+                            </div>
+                            <div class="hd-node-body">Irrigation split &amp; estimated ₹ plan</div>
+                        </div>
                     </div>
-                    <div class="hairline-row">
-                        <dt>Cost &amp; yield</dt>
-                        <dd>Estimated budget in Indian Rupees</dd>
+                </div>
+            </div>
+        </div>
+
+        <div class="hero-hills" aria-hidden="true">
+            <img
+                id="hero-hills-still"
+                class="hills-fallback-img"
+                crossorigin="anonymous"
+                src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261204_011841_525d6bab-30c3-4351-8bc6-64494d1c6e19.png&w=1600&q=88"
+                alt=""
+            >
+            <video
+                id="hero-hills-video"
+                class="hills-hidden-video"
+                crossorigin="anonymous"
+                muted
+                playsinline
+                preload="auto"
+                src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261204_012027_448324b2-f1f7-48a8-8981-0699adc017d7.mp4"
+            ></video>
+            <canvas id="hero-hills-canvas" class="hills-canvas"></canvas>
+            <div class="hills-css-backup"></div>
+        </div>
+    </section>
+
+    <section class="usecases-section" aria-labelledby="showcase-heading">
+        <div class="section-container">
+            <div class="usecases-tag">
+                <span class="tag-disc" aria-hidden="true"><i data-lucide="layers"></i></span>
+                <span>Included in every plan</span>
+            </div>
+
+            <div class="usecases-header">
+                <h2 id="showcase-heading">Field planning<br>built around your land</h2>
+                <p>Enter your crop and field conditions once. TerraPlan calculates planting timing, seed spacing, soil deficits, water splits, and estimated returns in Indian Rupees.</p>
+            </div>
+
+            <div class="usecases-grid">
+                <article class="uc-card uc-card-narrow">
+                    <div class="uc-dots" aria-hidden="true"></div>
+                    <div class="uc-arcs" aria-hidden="true"></div>
+                    <div class="uc-scene uc-scene-pair" aria-hidden="true">
+                        <span class="uc-disc uc-disc-lg"><i data-lucide="cloud-sun"></i></span>
+                        <span class="uc-rod"></span>
+                        <span class="uc-disc uc-disc-sm"><i data-lucide="flask-conical"></i></span>
                     </div>
-                </dl>
+                    <div class="uc-content">
+                        <h3>Planting window &amp; N-P-K deficit</h3>
+                        <p>Live local weather checks paired with your Soil Health Card readings or a regional soil baseline.</p>
+                    </div>
+                    <div class="uc-grass-wrap" aria-hidden="true">
+                        <img
+                            class="uc-grass-img"
+                            src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261204_011352_4b303e86-b02b-4b54-b032-b156a30b93df.png&w=1600&q=88"
+                            alt=""
+                            loading="lazy"
+                        >
+                        <div class="uc-grass-fade"></div>
+                    </div>
+                </article>
+
+                <article class="uc-card uc-card-wide">
+                    <div class="uc-dots" aria-hidden="true"></div>
+                    <div class="uc-arcs" aria-hidden="true"></div>
+                    <div class="uc-scene uc-scene-flow" aria-hidden="true">
+                        <div class="uc-step-card">
+                            <span class="uc-step-title">Row spacing</span>
+                            <span class="uc-step-sub">Plant area math</span>
+                        </div>
+                        <span class="uc-step-line"></span>
+                        <div class="uc-step-card">
+                            <span class="uc-step-title">Seed population</span>
+                            <span class="uc-step-sub">Includes 10% buffer</span>
+                        </div>
+                        <span class="uc-step-line"></span>
+                        <div class="uc-step-card">
+                            <span class="uc-step-title">Zones &amp; water</span>
+                            <span class="uc-step-sub">Irrigation allocation</span>
+                            <div class="uc-mini-tags">
+                                <span>area</span>
+                                <span>crop</span>
+                                <span>soil</span>
+                                <span>rain</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="uc-content">
+                        <h3>Seed population &amp; irrigation zoning</h3>
+                        <p>Calculated from row spacing and land units, splitting your total acreage into manageable crop and water zones.</p>
+                    </div>
+                    <div class="uc-grass-wrap" aria-hidden="true">
+                        <img
+                            class="uc-grass-img"
+                            src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261204_011352_4b303e86-b02b-4b54-b032-b156a30b93df.png&w=1600&q=88"
+                            alt=""
+                            loading="lazy"
+                        >
+                        <div class="uc-grass-fade"></div>
+                    </div>
+                </article>
+
+                <article class="uc-card uc-card-full">
+                    <div class="uc-dots" aria-hidden="true"></div>
+                    <div class="uc-arcs" aria-hidden="true"></div>
+                    <div class="uc-full-layout">
+                        <div class="uc-content uc-content-left">
+                            <h3>Cost &amp; yield estimate (₹)</h3>
+                            <p>Advisory investment, expected yield, revenue, and net profit estimates in Indian Rupees scaled to your exact field size.</p>
+                        </div>
+                        <div class="uc-scene-chart" aria-hidden="true">
+                            <div class="uc-chart-label">Seasonal planning curve (advisory estimate)</div>
+                            <svg viewBox="0 0 560 150" preserveAspectRatio="none" class="uc-curve-svg">
+                                <path d="M0 128 C110 122 180 96 270 76 C360 56 440 42 560 18 L560 150 L0 150 Z" fill="rgba(255,255,255,0.12)" />
+                                <path d="M0 128 C110 122 180 96 270 76 C360 56 440 42 560 18" fill="none" stroke="#FFFFFF" stroke-width="2" />
+                                <line x1="330" y1="62" x2="330" y2="150" stroke="rgba(255,255,255,0.35)" stroke-width="1" stroke-dasharray="4 4" />
+                                <circle cx="330" cy="62" r="5" fill="#FFFFFF" />
+                                <circle cx="330" cy="62" r="10" fill="rgba(255,255,255,0.22)" />
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="uc-grass-wrap uc-grass-closeup" aria-hidden="true">
+                        <img
+                            class="uc-grass-img"
+                            src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261204_011418_dc4d707b-fbde-44d3-8e67-c8d60191cc44.png&w=1800&q=88"
+                            alt=""
+                            loading="lazy"
+                        >
+                        <div class="uc-grass-fade"></div>
+                    </div>
+                </article>
             </div>
         </div>
     </section>
@@ -204,9 +393,9 @@
             <div class="results-banner">
                 <div>
                     <h2 id="out-crop-title">Farm Plan</h2>
-                    <p id="out-crop-subtitle">—</p>
+                    <p id="out-crop-subtitle">-</p>
                 </div>
-                <span class="banner-status" id="out-planting-status">—</span>
+                <span class="banner-status" id="out-planting-status">-</span>
             </div>
 
             <div class="overview-split">
@@ -216,34 +405,34 @@
                         <div class="panel-header">
                             <h3 class="heading-with-icon"><i data-lucide="cloud-sun" aria-hidden="true"></i>Weather &amp; planting window</h3>
                             <div class="weather-readout">
-                                <span class="temp-value" id="out-temp">—</span>
-                                <span class="cond-text" id="out-cond">—</span>
+                                <span class="temp-value" id="out-temp">-</span>
+                                <span class="cond-text" id="out-cond">-</span>
                             </div>
                         </div>
-                        <p class="impact-text" id="out-weather-impact">—</p>
-                        <div class="callout-strip" id="out-irrigation-directive">—</div>
+                        <p class="impact-text" id="out-weather-impact">-</p>
+                        <div class="callout-strip" id="out-irrigation-directive">-</div>
                     </div>
 
                     <div class="panel-block panel-divided">
                         <div class="panel-header">
                             <h3 class="heading-with-icon"><i data-lucide="trending-up" aria-hidden="true"></i>Market outlook</h3>
-                            <span class="trend-tag trend-stable" id="out-market-trend">—</span>
+                            <span class="trend-tag trend-stable" id="out-market-trend">-</span>
                         </div>
                         <div class="market-inline">
                             <span class="stat-label">Estimated price range</span>
-                            <span class="price-val" id="out-market-price">—</span>
+                            <span class="price-val" id="out-market-price">-</span>
                         </div>
-                        <p class="market-summary" id="out-market-reason">—</p>
+                        <p class="market-summary" id="out-market-reason">-</p>
                     </div>
                 </div>
 
                 <aside class="overview-ledger" aria-label="Estimated economics">
                     <h3 class="heading-with-icon"><i data-lucide="indian-rupee" aria-hidden="true"></i>Estimated economics (₹)</h3>
                     <dl class="economics-list">
-                        <div class="econ-item"><dt>Est. investment</dt><dd id="out-inv">—</dd></div>
-                        <div class="econ-item"><dt>Expected yield</dt><dd id="out-yield">—</dd></div>
-                        <div class="econ-item"><dt>Expected revenue</dt><dd id="out-rev">—</dd></div>
-                        <div class="econ-item highlight-profit"><dt>Est. net profit</dt><dd id="out-profit">—</dd></div>
+                        <div class="econ-item"><dt>Est. investment</dt><dd id="out-inv">-</dd></div>
+                        <div class="econ-item"><dt>Expected yield</dt><dd id="out-yield">-</dd></div>
+                        <div class="econ-item"><dt>Expected revenue</dt><dd id="out-rev">-</dd></div>
+                        <div class="econ-item highlight-profit"><dt>Est. net profit</dt><dd id="out-profit">-</dd></div>
                     </dl>
                     <small class="disclaimer-text">Advisory estimate only. Actual returns depend on local yields and mandi prices.</small>
                 </aside>
@@ -258,7 +447,7 @@
                     </div>
                     <div class="chart-stack">
                         <div class="chart-wrapper">
-                            <canvas id="landDivisionChart"></canvas>
+                            <canvas id="landDivisionChart" aria-label="Cultivation zone allocation chart"></canvas>
                         </div>
                         <div class="land-details-list" id="out-land-details"></div>
                     </div>
@@ -278,9 +467,9 @@
                 <div class="agronomy-grid">
                     <div class="agro-block">
                         <h4 class="heading-with-icon"><i data-lucide="sprout" aria-hidden="true"></i>Land preparation &amp; spacing</h4>
-                        <p id="out-landprep">—</p>
+                        <p id="out-landprep">-</p>
                         <div class="spacing-block">
-                            <strong>Spacing:</strong> <span id="out-spacing">—</span>
+                            <strong>Spacing:</strong> <span id="out-spacing">-</span>
                         </div>
                     </div>
                     <div class="agro-block">

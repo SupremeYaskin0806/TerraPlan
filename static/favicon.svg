@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="TerraPlan">
-  <rect width="64" height="64" rx="12" fill="#1d5c3e"/>
-  <path d="M16 44C22 36 32 33 48 33" fill="none" stroke="#f6f4ef" stroke-width="3.5" stroke-linecap="round"/>
-  <path d="M16 34C22 26 32 23 48 23" fill="none" stroke="#f6f4ef" stroke-width="3.5" stroke-linecap="round"/>
-  <path d="M22 49C28 45 36 43 48 43" fill="none" stroke="#b8d1c2" stroke-width="3.5" stroke-linecap="round"/>
-  <path d="M21 21C21 15 26 12 31 12C31 17 27 21 21 21Z" fill="#f6f4ef"/>
+  <circle cx="32" cy="32" r="32" fill="#1B48E8"/>
+  <path d="M32 14C25 22 21 30 21 37C21 43.075 25.925 48 32 48C38.075 48 43 43.075 43 37C43 30 39 22 32 14Z" fill="#FFFFFF"/>
+  <path d="M32 23V43M32 33L26 28M32 37L38 32" fill="none" stroke="#1B48E8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

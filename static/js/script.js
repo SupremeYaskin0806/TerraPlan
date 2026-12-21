@@ -47,7 +47,7 @@ function cleanMarkdown(text) {
 
     html = html.replace(/\|[^\n]+\|/g, (match) => {
         const items = match.split('|').map((s) => s.trim()).filter(Boolean);
-        return items.length ? `• ${items.join(' — ')}` : '';
+        return items.length ? `- ${items.join(' | ')}` : '';
     });
     html = html.replace(/^[-|: ]+$/gm, '');
 
@@ -102,8 +102,356 @@ function loadAnalyticsIfConfigured() {
     }
 }
 
+/* ==========================================
+   WEBGL CHROMA-KEY GRASS HILLS SHADER
+   (calm auto-wind sway; no cursor animation)
+   ========================================== */
+function initGrassHillsShader() {
+    const container = document.querySelector('.hero-hills');
+    const canvas = document.getElementById('hero-hills-canvas');
+    const stillImg = document.getElementById('hero-hills-still');
+    const video = document.getElementById('hero-hills-video');
+    if (!container || !canvas || !stillImg) return;
+
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let gl = null;
+    try {
+        gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true }) ||
+             canvas.getContext('experimental-webgl', { premultipliedAlpha: true, alpha: true });
+    } catch (_err) {
+        gl = null;
+    }
+
+    if (!gl) {
+        container.classList.add('css-only');
+        return;
+    }
+
+    const vertSrc = `
+        attribute vec2 aPos;
+        varying vec2 vUv;
+        void main() {
+            vUv = vec2((aPos.x + 1.0) * 0.5, 1.0 - (aPos.y + 1.0) * 0.5);
+            gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+    `;
+
+    const fragSrc = `
+        precision mediump float;
+        varying vec2 vUv;
+        uniform sampler2D uTexA;
+        uniform sampler2D uTexB;
+        uniform float uBlend;
+
+        vec4 chromaKey(vec4 c) {
+            float d = c.b - max(c.r, c.g);
+            float alpha = 1.0 - smoothstep(0.05, 0.26, d);
+            float blueClamped = min(c.b, max(c.r, c.g) + 0.02);
+            return vec4(c.r * alpha, c.g * alpha, blueClamped * alpha, alpha);
+        }
+
+        void main() {
+            vec4 ca = texture2D(uTexA, vUv);
+            vec4 cb = texture2D(uTexB, vUv);
+            vec4 mixed = mix(ca, cb, uBlend);
+            gl_FragColor = chromaKey(mixed);
+        }
+    `;
+
+    function compile(type, src) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, src);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+            gl.deleteShader(shader);
+            return null;
+        }
+        return shader;
+    }
+
+    const vs = compile(gl.VERTEX_SHADER, vertSrc);
+    const fs = compile(gl.FRAGMENT_SHADER, fragSrc);
+    if (!vs || !fs) {
+        container.classList.add('css-only');
+        return;
+    }
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        container.classList.add('css-only');
+        return;
+    }
+    gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const posLoc = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+    const uTexA = gl.getUniformLocation(prog, 'uTexA');
+    const uTexB = gl.getUniformLocation(prog, 'uTexB');
+    const uBlend = gl.getUniformLocation(prog, 'uBlend');
+
+    function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.floor(container.clientWidth * dpr));
+        const h = Math.max(1, Math.floor(container.clientHeight * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+            gl.viewport(0, 0, w, h);
+        }
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function createTextureFromSource(source) {
+        try {
+            const tex = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+            return tex;
+        } catch (_err) {
+            return null;
+        }
+    }
+
+    function drawFrame(texA, texB, blend) {
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, texA);
+        gl.uniform1i(uTexA, 0);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, texB || texA);
+        gl.uniform1i(uTexB, 1);
+        gl.uniform1f(uBlend, blend);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
+    let stillTex = null;
+    const cachedFrames = [];
+
+    function onStillReady() {
+        stillTex = createTextureFromSource(stillImg);
+        if (!stillTex) {
+            container.classList.add('fallback-mode');
+            return;
+        }
+        drawFrame(stillTex, stillTex, 0);
+    }
+
+    stillImg.addEventListener('error', () => {
+        container.classList.add('css-only');
+    });
+
+    if (stillImg.complete && stillImg.naturalWidth > 0) {
+        onStillReady();
+    } else {
+        stillImg.addEventListener('load', onStillReady);
+    }
+
+    // Calm automatic wind loop using cached video frames (no cursor tracking)
+    if (video && !prefersReduced) {
+        let capturing = false;
+        let lastCaptureTime = -1;
+
+        function startRenderLoop() {
+            const startTs = performance.now();
+            function tick(now) {
+                if (cachedFrames.length >= 2) {
+                    const t = (now - startTs) / 1000;
+                    const wave = 0.5 + 0.38 * Math.sin(t * 0.42) + 0.12 * Math.sin(t * 0.91);
+                    const f = Math.max(0, Math.min(1, wave)) * (cachedFrames.length - 1);
+                    const i0 = Math.floor(f);
+                    const i1 = Math.min(cachedFrames.length - 1, i0 + 1);
+                    drawFrame(cachedFrames[i0], cachedFrames[i1], f - i0);
+                }
+                requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+        }
+
+        function captureLoop() {
+            if (!capturing) return;
+            if (!video.paused && !video.ended && video.readyState >= 2) {
+                if (video.currentTime - lastCaptureTime >= 0.14 && cachedFrames.length < 36) {
+                    const tex = createTextureFromSource(video);
+                    if (!tex) {
+                        capturing = false;
+                        return;
+                    }
+                    cachedFrames.push(tex);
+                    lastCaptureTime = video.currentTime;
+                }
+            }
+            if (video.ended || cachedFrames.length >= 36) {
+                capturing = false;
+                if (cachedFrames.length >= 2) {
+                    startRenderLoop();
+                }
+                return;
+            }
+            requestAnimationFrame(captureLoop);
+        }
+
+        video.addEventListener('canplay', () => {
+            if (capturing || cachedFrames.length > 0) return;
+            capturing = true;
+            video.play().then(() => {
+                requestAnimationFrame(captureLoop);
+            }).catch(() => {
+                capturing = false;
+            });
+        }, { once: true });
+    }
+}
+
+/* ==========================================
+   HERO DASHBOARD WORKFLOW (draggable steps + zoom)
+   ========================================== */
+function initHeroWorkflow() {
+    const canvas = document.getElementById('hd-canvas');
+    const conn1 = document.getElementById('hd-conn-1');
+    const conn2 = document.getElementById('hd-conn-2');
+    const zoomIn = document.getElementById('hd-zoom-in');
+    const zoomOut = document.getElementById('hd-zoom-out');
+    const zoomLabel = document.getElementById('hd-zoom-label');
+    const resetBtn = document.getElementById('hd-reset-nodes');
+    const dragHint = document.getElementById('hd-drag-hint');
+    if (!canvas || !conn1 || !conn2) return;
+
+    const nodes = Array.from(canvas.querySelectorAll('.hd-node'));
+    const defaults = {
+        trigger: { left: 24, top: 86 },
+        soil: { left: 290, top: 28 },
+        zones: { left: 290, top: 152 }
+    };
+
+    let zoom = 100;
+
+    function applyZoom() {
+        const mobileScale = window.innerWidth <= 560 ? 0.68 : 1;
+        canvas.style.transform = `scale(${(zoom / 100) * mobileScale})`;
+        if (zoomLabel) zoomLabel.textContent = `${zoom}%`;
+    }
+
+    function getNode(name) {
+        return canvas.querySelector(`.hd-node[data-node="${name}"]`);
+    }
+
+    function updateConnectors() {
+        const nTrig = getNode('trigger');
+        const nSoil = getNode('soil');
+        const nZones = getNode('zones');
+        if (!nTrig || !nSoil || !nZones) return;
+
+        function curve(from, to) {
+            const x1 = from.offsetLeft + from.offsetWidth;
+            const y1 = from.offsetTop + from.offsetHeight / 2;
+            const x2 = to.offsetLeft;
+            const y2 = to.offsetTop + to.offsetHeight / 2;
+            const dx = Math.max(40, Math.abs(x2 - x1) * 0.55);
+            return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+        }
+
+        conn1.setAttribute('d', curve(nTrig, nSoil));
+        conn2.setAttribute('d', curve(nTrig, nZones));
+    }
+
+    nodes.forEach((node) => {
+        let startX = 0;
+        let startY = 0;
+        let origLeft = 0;
+        let origTop = 0;
+        let active = false;
+
+        node.addEventListener('pointerdown', (e) => {
+            active = true;
+            node.classList.add('dragging');
+            node.setPointerCapture(e.pointerId);
+            startX = e.clientX;
+            startY = e.clientY;
+            origLeft = node.offsetLeft;
+            origTop = node.offsetTop;
+            if (dragHint) dragHint.classList.add('hidden');
+        });
+
+        node.addEventListener('pointermove', (e) => {
+            if (!active) return;
+            const factor = (zoom / 100) * (window.innerWidth <= 560 ? 0.68 : 1);
+            const dx = (e.clientX - startX) / factor;
+            const dy = (e.clientY - startY) / factor;
+            const maxX = Math.max(0, canvas.clientWidth - node.offsetWidth);
+            const maxY = Math.max(0, canvas.clientHeight - node.offsetHeight);
+            node.style.left = `${Math.max(0, Math.min(maxX, origLeft + dx))}px`;
+            node.style.top = `${Math.max(0, Math.min(maxY, origTop + dy))}px`;
+            updateConnectors();
+        });
+
+        function endDrag(e) {
+            if (!active) return;
+            active = false;
+            node.classList.remove('dragging');
+            try {
+                node.releasePointerCapture(e.pointerId);
+            } catch (_err) {}
+        }
+
+        node.addEventListener('pointerup', endDrag);
+        node.addEventListener('pointercancel', endDrag);
+    });
+
+    if (zoomIn) {
+        zoomIn.addEventListener('click', () => {
+            zoom = Math.min(110, zoom + 10);
+            applyZoom();
+        });
+    }
+    if (zoomOut) {
+        zoomOut.addEventListener('click', () => {
+            zoom = Math.max(70, zoom - 10);
+            applyZoom();
+        });
+    }
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            nodes.forEach((node) => {
+                const pos = defaults[node.dataset.node];
+                if (pos) {
+                    node.style.left = `${pos.left}px`;
+                    node.style.top = `${pos.top}px`;
+                }
+            });
+            zoom = 100;
+            applyZoom();
+            updateConnectors();
+        });
+    }
+
+    window.addEventListener('resize', () => {
+        applyZoom();
+        updateConnectors();
+    });
+
+    applyZoom();
+    updateConnectors();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     refreshIcons();
+    initGrassHillsShader();
+    initHeroWorkflow();
 
     // ==========================================
     // 0. COOKIE CONSENT & OPTIONAL ANALYTICS
@@ -259,12 +607,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const sizeNum = parseFloat(sizeRaw);
 
             if (!cropVal || cropVal.length > 80) {
-                showInlineError(plannerError, 'Please enter a valid crop name (1–80 characters).');
+                showInlineError(plannerError, 'Please enter a valid crop name (1 to 80 characters).');
                 cropInput.focus();
                 return;
             }
             if (!locVal || locVal.length > 120) {
-                showInlineError(plannerError, 'Please enter a valid farm location (1–120 characters).');
+                showInlineError(plannerError, 'Please enter a valid farm location (1 to 120 characters).');
                 locationInput.focus();
                 return;
             }
@@ -376,7 +724,7 @@ document.addEventListener('DOMContentLoaded', () => {
             activeFarmContext.location,
             data.crop_overview.inferred_soil_type,
             `${data.crop_overview.season_category} (${data.crop_overview.total_duration_days})`
-        ].join(' · ');
+        ].join(' | ');
 
         document.getElementById('out-planting-status').innerText =
             data.recommended_start.suitability_status || 'Recommended window';
@@ -385,7 +733,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('out-temp').innerText = `${weather.temp}°C`;
             document.getElementById('out-cond').innerText = weather.description;
         } else {
-            document.getElementById('out-temp').innerText = '—';
+            document.getElementById('out-temp').innerText = '-';
             document.getElementById('out-cond').innerText = 'Seasonal averages applied';
         }
 
@@ -570,7 +918,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const ctx = document.getElementById('landDivisionChart').getContext('2d');
         if (landChartInstance) landChartInstance.destroy();
 
-        const labels = zoneData.map((d) => `${d.zone_name} — ${d.recommended_crop}`);
+        const labels = zoneData.map((d) => `${d.zone_name}: ${d.recommended_crop}`);
         const percentages = zoneData.map((d) => d.percentage);
 
         landChartInstance = new Chart(ctx, {
@@ -580,9 +928,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 datasets: [
                     {
                         data: percentages,
-                        backgroundColor: ['#1d5c3e', '#2f7352', '#528a6c', '#80ad95', '#b8d1c2'],
+                        backgroundColor: ['#12319E', '#1B48E8', '#4F74F0', '#8EA7F7', '#C8D6FC'],
                         borderWidth: 2,
-                        borderColor: '#fcfbf8'
+                        borderColor: '#FFFFFF'
                     }
                 ]
             },
@@ -645,7 +993,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <div class="match-rank">0${escapeHtml(r.rank)}</div>
                             <div class="match-body">
                                 <h3>${escapeHtml(r.crop)}</h3>
-                                <p class="match-meta"><strong>Suitability:</strong> ${escapeHtml(r.suitability)} · <strong>Duration:</strong> ${escapeHtml(r.duration)} · <strong>Est. return:</strong> ${escapeHtml(r.estimated_margin)}</p>
+                                <p class="match-meta"><strong>Suitability:</strong> ${escapeHtml(r.suitability)} | <strong>Duration:</strong> ${escapeHtml(r.duration)} | <strong>Est. return:</strong> ${escapeHtml(r.estimated_margin)}</p>
                                 <p class="match-rationale">${escapeHtml(r.rationale)}</p>
                             </div>
                             <button type="button" class="btn btn-outline match-plan-btn" data-crop="${escapeHtml(r.crop)}">Plan ${escapeHtml(r.crop)}</button>
