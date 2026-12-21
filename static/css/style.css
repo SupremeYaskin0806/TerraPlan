@@ -1320,16 +1320,182 @@ button, input, select, textarea {
     flex-wrap: wrap;
 }
 
-.footer-inner span {
+.footer-brand span {
     font-family: var(--font-display);
     font-weight: 700;
     font-size: 1rem;
     color: var(--ink);
 }
 
-.footer-inner p {
+.footer-brand p {
     font-size: 0.85rem;
     color: var(--ink-faint);
+    margin-top: 2px;
+}
+
+.footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.footer-links a {
+    font-size: 0.86rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+    text-decoration: none;
+    transition: opacity 0.15s ease;
+}
+
+.footer-links a:hover {
+    color: var(--ink);
+    opacity: 0.78;
+}
+
+/* ==========================================
+   BOT HONEYPOT & INLINE ERRORS
+   ========================================== */
+.hp-field {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.inline-error {
+    margin: 14px 0 18px;
+    padding: 11px 14px;
+    border-radius: var(--radius-inner);
+    background-color: var(--risk-bg);
+    color: var(--risk-ink);
+    font-size: 0.88rem;
+    font-weight: 500;
+    line-height: 1.45;
+}
+
+/* ==========================================
+   LEGAL & ERROR PAGES
+   ========================================== */
+.legal-wrapper {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 56px 24px 72px;
+}
+
+.legal-wrapper h1 {
+    font-size: clamp(2rem, 4vw, 2.75rem);
+    margin-bottom: 6px;
+}
+
+.legal-updated {
+    font-size: 0.86rem;
+    color: var(--ink-faint);
+    margin-bottom: 36px;
+}
+
+.legal-section {
+    padding: 20px 0;
+    border-top: 1px solid var(--rule);
+}
+
+.legal-section h2 {
+    font-size: 1.25rem;
+    margin-bottom: 10px;
+}
+
+.legal-section p {
+    color: var(--ink-muted);
+    font-size: 0.95rem;
+    line-height: 1.65;
+    margin-bottom: 10px;
+}
+
+.legal-section p:last-child {
+    margin-bottom: 0;
+}
+
+.legal-section code {
+    font-size: 0.88rem;
+    background-color: var(--paper-sunk);
+    padding: 1px 5px;
+    border-radius: var(--radius-xs);
+    color: var(--ink);
+}
+
+.legal-actions {
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+}
+
+.error-wrapper {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 96px 24px;
+}
+
+.error-code {
+    font-family: var(--font-display);
+    font-size: 3.5rem;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.error-wrapper h1 {
+    font-size: clamp(1.8rem, 3.6vw, 2.4rem);
+    margin-bottom: 12px;
+}
+
+.error-copy {
+    color: var(--ink-muted);
+    font-size: 1rem;
+    margin-bottom: 28px;
+    max-width: 48ch;
+}
+
+/* ==========================================
+   COOKIE NOTICE BANNER
+   ========================================== */
+.cookie-banner {
+    position: fixed;
+    left: 20px;
+    right: 20px;
+    bottom: 20px;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 14px 18px;
+    background-color: var(--paper-surface);
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius-outer);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    z-index: 900;
+}
+
+.cookie-banner p {
+    font-size: 0.86rem;
+    color: var(--ink-muted);
+    line-height: 1.45;
+}
+
+.cookie-banner a {
+    color: var(--accent);
+    font-weight: 600;
+    text-underline-offset: 2px;
+}
+
+.cookie-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
 }
 
 /* ==========================================
@@ -1354,9 +1520,18 @@ button, input, select, textarea {
     }
 
     .results-banner,
-    .planner-footer {
+    .planner-footer,
+    .cookie-banner {
         flex-direction: column;
         align-items: flex-start;
+    }
+
+    .cookie-actions {
+        width: 100%;
+    }
+
+    .cookie-actions .btn {
+        flex: 1;
     }
 
     .match-row {
@@ -1366,6 +1541,45 @@ button, input, select, textarea {
 
     .chat-drawer {
         width: 100vw;
+    }
+}
+
+@media (max-width: 520px) {
+    .nav-container,
+    .hero-grid,
+    .main-wrapper {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .hero-grid {
+        padding-top: 40px;
+        padding-bottom: 36px;
+        gap: 32px;
+    }
+
+    .input-with-action {
+        flex-direction: column;
+    }
+
+    .btn-input-addon {
+        padding: 10px 14px;
+        justify-content: center;
+    }
+
+    .hairline-row {
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .hairline-row dd {
+        text-align: left;
+    }
+
+    .cookie-banner {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
     }
 }
 

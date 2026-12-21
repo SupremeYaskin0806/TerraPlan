@@ -8,23 +8,30 @@
     <meta name="author" content="TerraPlan">
     <meta name="robots" content="index, follow">
     <meta name="theme-color" content="#1d5c3e">
+    <link rel="canonical" href="{{ site_url }}/">
     <meta property="og:title" content="TerraPlan — Farm Planning &amp; Agronomy Tool">
     <meta property="og:description" content="Turn your crop, location, field size, and soil readings into a planting window, seed count, N-P-K deficit, irrigation plan, and estimated ₹ budget.">
     <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ site_url }}/">
+    <meta property="og:image" content="{{ site_url }}/static/og-image.jpg">
+    <meta property="og:image:alt" content="TerraPlan — Plan every acre before you sow">
     <meta property="og:site_name" content="TerraPlan">
-    <meta name="twitter:card" content="summary">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="TerraPlan — Farm Planning &amp; Agronomy Tool">
     <meta name="twitter:description" content="Practical crop planning, seed math, soil N-P-K deficits, and irrigation zoning for Indian farms.">
+    <meta name="twitter:image" content="{{ site_url }}/static/og-image.jpg">
     <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
     <link rel="apple-touch-icon" href="/static/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://unpkg.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
     <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
-<body>
+<body data-ga-id="{{ ga_measurement_id }}" data-plausible-domain="{{ plausible_domain }}">
 
     <header class="navbar">
         <div class="nav-container">
@@ -99,7 +106,7 @@
 
                         <div class="form-group">
                             <label class="form-label" for="input-crop">Crop to grow</label>
-                            <input type="text" id="input-crop" class="form-control" placeholder="e.g. Tomato, Cotton, Rice, Chilli, Maize" required>
+                            <input type="text" id="input-crop" class="form-control" placeholder="e.g. Tomato, Cotton, Rice, Chilli, Maize" maxlength="80" required>
                             <div class="tag-chips" role="group" aria-label="Common crops">
                                 <button type="button" class="chip" data-crop="Tomato">Tomato</button>
                                 <button type="button" class="chip" data-crop="Cotton">Cotton</button>
@@ -113,7 +120,7 @@
                         <div class="form-group">
                             <label class="form-label" for="input-location">Farm location</label>
                             <div class="input-with-action">
-                                <input type="text" id="input-location" class="form-control" placeholder="Village, District, or State" required>
+                                <input type="text" id="input-location" class="form-control" placeholder="Village, District, or State" maxlength="120" required>
                                 <button type="button" class="btn-input-addon" id="btn-detect-gps" title="Use device GPS coordinates">
                                     <i data-lucide="map-pin" aria-hidden="true"></i>
                                     <span>Use GPS</span>
@@ -139,7 +146,7 @@
                         <div class="form-group">
                             <label class="form-label" for="input-land-size">Land area</label>
                             <div class="input-group-split">
-                                <input type="number" step="0.1" min="0.1" id="input-land-size" class="form-control" placeholder="e.g. 2.5" required>
+                                <input type="number" step="0.1" min="0.01" max="100000" id="input-land-size" class="form-control" placeholder="e.g. 2.5" required>
                                 <select id="input-land-unit" class="form-select" aria-label="Land area unit">
                                     <option value="Acres" selected>Acres</option>
                                     <option value="Hectares">Hectares</option>
@@ -153,9 +160,9 @@
                         <div class="form-group">
                             <label class="form-label" for="input-soil-n">Soil Health Card (N-P-K kg/acre)</label>
                             <div class="input-group-triple">
-                                <input type="number" step="0.1" min="0" id="input-soil-n" class="form-control" placeholder="N" aria-label="Nitrogen in kg per acre">
-                                <input type="number" step="0.1" min="0" id="input-soil-p" class="form-control" placeholder="P" aria-label="Phosphorus in kg per acre">
-                                <input type="number" step="0.1" min="0" id="input-soil-k" class="form-control" placeholder="K" aria-label="Potassium in kg per acre">
+                                <input type="number" step="0.1" min="0" max="500" id="input-soil-n" class="form-control" placeholder="N" aria-label="Nitrogen in kg per acre">
+                                <input type="number" step="0.1" min="0" max="500" id="input-soil-p" class="form-control" placeholder="P" aria-label="Phosphorus in kg per acre">
+                                <input type="number" step="0.1" min="0" max="500" id="input-soil-k" class="form-control" placeholder="K" aria-label="Potassium in kg per acre">
                             </div>
                             <div class="checkbox-wrapper">
                                 <input type="checkbox" id="check-unknown-soil">
@@ -165,7 +172,7 @@
 
                         <div class="form-group">
                             <label class="form-label" for="input-market-price">Current mandi price (optional)</label>
-                            <input type="text" id="input-market-price" class="form-control" placeholder="e.g. ₹25/kg or ₹4,500/quintal">
+                            <input type="text" id="input-market-price" class="form-control" placeholder="e.g. ₹25/kg or ₹4,500/quintal" maxlength="80">
                             <div class="checkbox-wrapper">
                                 <input type="checkbox" id="check-unknown-price">
                                 <label for="check-unknown-price">Skip price (estimate from seasonal range)</label>
@@ -173,6 +180,13 @@
                         </div>
 
                     </div>
+
+                    <div class="hp-field" aria-hidden="true">
+                        <label for="planner-website">Website</label>
+                        <input type="text" id="planner-website" name="website" tabindex="-1" autocomplete="off">
+                    </div>
+
+                    <div class="inline-error" id="planner-error" role="alert" style="display: none;"></div>
 
                     <div class="planner-footer">
                         <span class="planner-note">All financial estimates are returned in Indian Rupees (₹).</span>
@@ -326,6 +340,7 @@
                     </button>
                 </div>
             </div>
+            <div class="inline-error" id="matcher-error" role="alert" style="display: none;"></div>
             <div id="matcher-results" class="matcher-results-list" style="display: none;"></div>
         </section>
 
@@ -381,7 +396,8 @@
         </div>
         <div class="drawer-footer">
             <form id="chat-drawer-form">
-                <input type="text" id="chat-user-input" placeholder="Ask about fertilizers, pests, rainfall..." autocomplete="off">
+                <input type="text" class="hp-field" id="chat-website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+                <input type="text" id="chat-user-input" placeholder="Ask about fertilizers, pests, rainfall..." maxlength="1000" autocomplete="off">
                 <button type="submit" class="btn btn-primary">
                     <span>Send</span>
                     <i data-lucide="send" aria-hidden="true"></i>
@@ -390,10 +406,25 @@
         </div>
     </aside>
 
+    <div class="cookie-banner" id="cookie-banner" role="dialog" aria-live="polite" aria-label="Cookie preferences" style="display: none;">
+        <p>TerraPlan uses browser storage to save this preference. Optional visitor analytics loads only if you accept. Read our <a href="/privacy">Privacy Policy</a>.</p>
+        <div class="cookie-actions">
+            <button type="button" class="btn btn-outline" id="cookie-decline-btn">Essential only</button>
+            <button type="button" class="btn btn-primary" id="cookie-accept-btn">Accept</button>
+        </div>
+    </div>
+
     <footer class="site-footer">
         <div class="footer-inner">
-            <span>TerraPlan</span>
-            <p>Practical crop planning for Indian farms. Generated budgets and timelines are advisory estimates only.</p>
+            <div class="footer-brand">
+                <span>TerraPlan</span>
+                <p>Practical crop planning for Indian farms. Generated budgets and timelines are advisory estimates only.</p>
+            </div>
+            <nav class="footer-links" aria-label="Footer">
+                <a href="/privacy">Privacy Policy</a>
+                <a href="/terms">Terms of Use</a>
+                <a href="/sitemap.xml">Sitemap</a>
+            </nav>
         </div>
     </footer>
 

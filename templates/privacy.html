@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy — TerraPlan</title>
+    <meta name="description" content="How TerraPlan handles farm inputs, optional GPS coordinates, third-party weather and AI requests, and browser cookie preferences.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#1d5c3e">
+    <link rel="canonical" href="{{ site_url }}/privacy">
+    <meta property="og:title" content="Privacy Policy — TerraPlan">
+    <meta property="og:description" content="Details on how TerraPlan processes field inputs, location lookups, and cookie preferences.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ site_url }}/privacy">
+    <meta property="og:image" content="{{ site_url }}/static/og-image.jpg">
+    <meta property="og:site_name" content="TerraPlan">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Privacy Policy — TerraPlan">
+    <meta name="twitter:description" content="Details on how TerraPlan processes field inputs, location lookups, and cookie preferences.">
+    <meta name="twitter:image" content="{{ site_url }}/static/og-image.jpg">
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <link rel="apple-touch-icon" href="/static/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="/" class="brand-logo">TerraPlan</a>
+            <nav class="nav-links" aria-label="Primary">
+                <a href="/#planner">Crop Planner</a>
+                <a href="/#recommendations">Crop Matcher</a>
+                <a href="/#knowledge">Reference</a>
+            </nav>
+            <a href="/#planner" class="btn btn-primary">Back to Planner</a>
+        </div>
+    </header>
+
+    <main class="legal-wrapper">
+        <h1>Privacy Policy</h1>
+        <p class="legal-updated">Last updated: {{ current_year }}</p>
+
+        <section class="legal-section">
+            <h2>1. Information you provide</h2>
+            <p>TerraPlan does not require user accounts, names, phone numbers, or email addresses. When you generate a farm plan, run the crop matcher, or send a question to the advisor, you submit agricultural parameters such as crop name, approximate farm location, soil type, land area, optional Soil Health Card N-P-K values, and optional market price.</p>
+        </section>
+
+        <section class="legal-section">
+            <h2>2. Optional location access</h2>
+            <p>If you click <strong>Use GPS</strong>, your browser requests location permission. Coordinates are sent to OpenStreetMap Nominatim to resolve a city or town name and to our backend to fetch local weather metrics. You can enter a village or district manually at any time without sharing GPS coordinates.</p>
+        </section>
+
+        <section class="legal-section">
+            <h2>3. Third-party services</h2>
+            <p>To produce each plan, TerraPlan forwards your non-identifying field parameters to:</p>
+            <ul class="styled-bullet-list">
+                <li><strong>Groq API:</strong> generates agronomic plans, crop recommendations, and advisor replies.</li>
+                <li><strong>OpenWeatherMap:</strong> retrieves current temperature, humidity, wind, and rainfall conditions when configured.</li>
+                <li><strong>OpenStreetMap Nominatim:</strong> resolves optional GPS coordinates to place names directly from your browser.</li>
+            </ul>
+            <p>We do not sell your inputs or build personal advertising profiles.</p>
+        </section>
+
+        <section class="legal-section">
+            <h2>4. Storage, cookies, and analytics</h2>
+            <p>We store your cookie notice choice locally in your browser (<code>localStorage</code>). Optional visitor analytics (when enabled by the site operator) loads only after you accept analytics cookies in the notice bar. Chat conversation history lives only in your browser tab memory and resets when you reload the page.</p>
+        </section>
+
+        <section class="legal-section">
+            <h2>5. Data retention and security</h2>
+            <p>TerraPlan does not maintain a persistent database of farm submissions. API keys remain strictly on the server inside environment variables and are never exposed in client-side code. Production traffic is redirected over HTTPS with standard security headers.</p>
+        </section>
+
+        <section class="legal-section">
+            <h2>6. Rate limiting</h2>
+            <p>To prevent automated spam and protect API availability, short-lived request counters (IP address and timestamp in memory) may be held temporarily for up to 60 seconds and are not written to disk.</p>
+        </section>
+
+        <div class="legal-actions">
+            <a href="/" class="btn btn-primary">Return to Farm Planner</a>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <span>TerraPlan</span>
+                <p>Practical crop planning for Indian farms. Generated budgets and timelines are advisory estimates only.</p>
+            </div>
+            <nav class="footer-links" aria-label="Footer">
+                <a href="/privacy">Privacy Policy</a>
+                <a href="/terms">Terms of Use</a>
+                <a href="/sitemap.xml">Sitemap</a>
+            </nav>
+        </div>
+    </footer>
+
+</body>
+</html>

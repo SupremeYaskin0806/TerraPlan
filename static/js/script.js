@@ -60,8 +60,79 @@ function cleanMarkdown(text) {
     return html;
 }
 
+function showInlineError(el, message) {
+    if (!el) return;
+    el.textContent = message;
+    el.style.display = 'block';
+}
+
+function clearInlineError(el) {
+    if (!el) return;
+    el.textContent = '';
+    el.style.display = 'none';
+}
+
+function loadAnalyticsIfConfigured() {
+    const body = document.body;
+    if (!body) return;
+    const gaId = (body.dataset.gaId || '').trim();
+    const plausibleDomain = (body.dataset.plausibleDomain || '').trim();
+
+    if (gaId && !document.getElementById('tp-ga-script')) {
+        const s = document.createElement('script');
+        s.id = 'tp-ga-script';
+        s.async = true;
+        s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`;
+        document.head.appendChild(s);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function gtag() {
+            window.dataLayer.push(arguments);
+        };
+        window.gtag('js', new Date());
+        window.gtag('config', gaId, { anonymize_ip: true });
+    }
+
+    if (plausibleDomain && !document.getElementById('tp-plausible-script')) {
+        const p = document.createElement('script');
+        p.id = 'tp-plausible-script';
+        p.defer = true;
+        p.dataset.domain = plausibleDomain;
+        p.src = 'https://plausible.io/js/script.js';
+        document.head.appendChild(p);
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     refreshIcons();
+
+    // ==========================================
+    // 0. COOKIE CONSENT & OPTIONAL ANALYTICS
+    // ==========================================
+    const cookieBanner = document.getElementById('cookie-banner');
+    const cookieAccept = document.getElementById('cookie-accept-btn');
+    const cookieDecline = document.getElementById('cookie-decline-btn');
+    const savedConsent = localStorage.getItem('terraplan_consent');
+
+    if (savedConsent === 'accepted') {
+        loadAnalyticsIfConfigured();
+    } else if (!savedConsent && cookieBanner) {
+        cookieBanner.style.display = 'flex';
+    }
+
+    if (cookieAccept && cookieBanner) {
+        cookieAccept.addEventListener('click', () => {
+            localStorage.setItem('terraplan_consent', 'accepted');
+            cookieBanner.style.display = 'none';
+            loadAnalyticsIfConfigured();
+        });
+    }
+
+    if (cookieDecline && cookieBanner) {
+        cookieDecline.addEventListener('click', () => {
+            localStorage.setItem('terraplan_consent', 'essential');
+            cookieBanner.style.display = 'none';
+        });
+    }
 
     // ==========================================
     // 1. CHIP SELECTION & FORM CONTROLS
@@ -174,15 +245,39 @@ document.addEventListener('DOMContentLoaded', () => {
     const plannerForm = document.getElementById('farm-planner-form');
     const genButton = document.getElementById('btn-generate-plan');
     const resultsContainer = document.getElementById('results-display');
+    const plannerError = document.getElementById('planner-error');
+    const plannerWebsite = document.getElementById('planner-website');
 
     if (plannerForm) {
         plannerForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            clearInlineError(plannerError);
 
-            activeFarmContext.crop = cropInput.value.trim();
-            activeFarmContext.location = locationInput.value.trim();
+            const cropVal = cropInput.value.trim();
+            const locVal = locationInput.value.trim();
+            const sizeRaw = document.getElementById('input-land-size').value.trim();
+            const sizeNum = parseFloat(sizeRaw);
+
+            if (!cropVal || cropVal.length > 80) {
+                showInlineError(plannerError, 'Please enter a valid crop name (1–80 characters).');
+                cropInput.focus();
+                return;
+            }
+            if (!locVal || locVal.length > 120) {
+                showInlineError(plannerError, 'Please enter a valid farm location (1–120 characters).');
+                locationInput.focus();
+                return;
+            }
+            if (isNaN(sizeNum) || sizeNum <= 0 || sizeNum > 100000) {
+                showInlineError(plannerError, 'Please enter a valid land area between 0.01 and 100,000.');
+                document.getElementById('input-land-size').focus();
+                return;
+            }
+
+            activeFarmContext.crop = cropVal;
+            activeFarmContext.location = locVal;
             activeFarmContext.soil_type = document.getElementById('input-soil-type').value;
-            activeFarmContext.land_size = document.getElementById('input-land-size').value.trim();
+            activeFarmContext.land_size = sizeRaw;
             activeFarmContext.land_unit = document.getElementById('input-land-unit').value;
             activeFarmContext.market_price = priceInput.value.trim() || 'Market Average';
 
@@ -190,6 +285,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const inputP = parseFloat(soilP?.value);
             const inputK = parseFloat(soilK?.value);
             const unknownSoil = unknownSoilCheck?.checked || false;
+
+            if (!unknownSoil) {
+                const invalidNpk = [
+                    ['Nitrogen (N)', inputN],
+                    ['Phosphorus (P)', inputP],
+                    ['Potassium (K)', inputK]
+                ].find(([, v]) => !isNaN(v) && (v < 0 || v > 500));
+                if (invalidNpk) {
+                    showInlineError(plannerError, `${invalidNpk[0]} must be between 0 and 500 kg/acre.`);
+                    return;
+                }
+            }
 
             activeFarmContext.used_soil_fallback =
                 unknownSoil || (isNaN(inputN) && isNaN(inputP) && isNaN(inputK));
@@ -230,25 +337,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 const response = await fetch('/api/analyze_farm', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(activeFarmContext)
+                    body: JSON.stringify({
+                        ...activeFarmContext,
+                        website: plannerWebsite?.value || ''
+                    })
                 });
 
-                const resData = await response.json();
+                const resData = await response.json().catch(() => ({}));
                 setButtonLabel(genButton, 'Generate Farm Plan', 'arrow-right');
                 genButton.disabled = false;
 
-                if (resData.success && resData.data) {
+                if (response.ok && resData.success && resData.data) {
                     renderFarmDashboard(resData.data, resData.weather);
                     resultsContainer.style.display = 'block';
                     resultsContainer.scrollIntoView({ behavior: 'smooth' });
                 } else {
-                    alert('Strategy calculation failed. Please check your inputs.');
+                    showInlineError(
+                        plannerError,
+                        resData.error || 'Strategy calculation failed. Please check your inputs and try again.'
+                    );
                 }
             } catch (error) {
                 console.error(error);
                 setButtonLabel(genButton, 'Generate Farm Plan', 'arrow-right');
                 genButton.disabled = false;
-                alert('Failed to connect to TerraPlan servers.');
+                showInlineError(plannerError, 'Failed to connect to TerraPlan servers. Please try again.');
             }
         });
     }
@@ -487,6 +600,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     const matcherBtn = document.getElementById('btn-run-matcher');
     const matcherResults = document.getElementById('matcher-results');
+    const matcherError = document.getElementById('matcher-error');
     const heroMatcherBtn = document.getElementById('hero-quick-match-btn');
 
     if (heroMatcherBtn) {
@@ -497,6 +611,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (matcherBtn && matcherResults) {
         matcherBtn.addEventListener('click', async () => {
+            clearInlineError(matcherError);
             setButtonLabel(matcherBtn, 'Evaluating...');
             matcherBtn.disabled = true;
 
@@ -507,7 +622,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 location: locationInput.value.trim() || 'Regional Agro-Zone',
                 land_size: `${sizeVal} ${unitVal}`,
                 soil_type: document.getElementById('rec-soil').value,
-                water_source: document.getElementById('rec-water').value
+                water_source: document.getElementById('rec-water').value,
+                website: plannerWebsite?.value || ''
             };
 
             try {
@@ -516,12 +632,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
-                const data = await res.json();
+                const data = await res.json().catch(() => ({}));
                 matcherBtn.innerHTML = '<i data-lucide="search" aria-hidden="true"></i><span>Match Crops</span>';
                 matcherBtn.disabled = false;
                 refreshIcons();
 
-                if (data.recommendations) {
+                if (res.ok && data.recommendations) {
                     matcherResults.innerHTML = data.recommendations
                         .map(
                             (r) => `
@@ -545,13 +661,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
 
                     matcherResults.style.display = 'flex';
+                } else {
+                    showInlineError(matcherError, data.error || 'Failed to evaluate crop matches. Please try again.');
                 }
             } catch (err) {
                 console.error(err);
                 matcherBtn.innerHTML = '<i data-lucide="search" aria-hidden="true"></i><span>Match Crops</span>';
                 matcherBtn.disabled = false;
                 refreshIcons();
-                alert('Failed to evaluate crop matches.');
+                showInlineError(matcherError, 'Unable to reach TerraPlan servers. Please try again.');
             }
         });
     }
@@ -575,7 +693,7 @@ document.addEventListener('DOMContentLoaded', () => {
         chatForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const text = chatInput.value.trim();
-            if (!text) return;
+            if (!text || text.length > 1000) return;
 
             chatBox.innerHTML += `<div class="chat-msg user-msg">${escapeHtml(text)}</div>`;
             chatInput.value = '';
@@ -592,16 +710,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: JSON.stringify({
                         message: text,
                         farm_context: activeFarmContext,
-                        history: chatHistory
+                        history: chatHistory,
+                        website: document.getElementById('chat-website')?.value || ''
                     })
                 });
-                const resData = await response.json();
+                const resData = await response.json().catch(() => ({}));
                 document.getElementById(loadId)?.remove();
 
-                chatHistory.push({ role: 'user', content: text });
-                chatHistory.push({ role: 'assistant', content: resData.reply });
-
-                chatBox.innerHTML += `<div class="chat-msg ai-msg">${cleanMarkdown(resData.reply)}</div>`;
+                if (resData.reply) {
+                    chatHistory.push({ role: 'user', content: text });
+                    chatHistory.push({ role: 'assistant', content: resData.reply });
+                    chatBox.innerHTML += `<div class="chat-msg ai-msg">${cleanMarkdown(resData.reply)}</div>`;
+                } else {
+                    chatBox.innerHTML += `<div class="chat-msg ai-msg chat-error">${escapeHtml(resData.error || 'Unable to process message.')}</div>`;
+                }
                 chatBox.scrollTop = chatBox.scrollHeight;
             } catch (error) {
                 console.error(error);

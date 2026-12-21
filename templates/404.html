@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if is_server_error %}Server Error{% else %}Page Not Found{% endif %} — TerraPlan</title>
+    <meta name="description" content="The requested TerraPlan page could not be found. Return to the farm planner to generate crop schedules and budgets.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#1d5c3e">
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <link rel="apple-touch-icon" href="/static/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="/" class="brand-logo">TerraPlan</a>
+            <nav class="nav-links" aria-label="Primary">
+                <a href="/#planner">Crop Planner</a>
+                <a href="/#recommendations">Crop Matcher</a>
+                <a href="/#knowledge">Reference</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="error-wrapper">
+        <p class="error-code">{% if is_server_error %}500{% else %}404{% endif %}</p>
+        <h1>{% if is_server_error %}Something went wrong on our side.{% else %}This page could not be found.{% endif %}</h1>
+        <p class="error-copy">{% if is_server_error %}The server ran into an unexpected problem. Please return to the planner and try again in a moment.{% else %}The link may be outdated or misspelled. Head back to the farm planner to build a crop plan or match a crop.{% endif %}</p>
+        <a href="/" class="btn btn-primary btn-lg">Return to Farm Planner</a>
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <span>TerraPlan</span>
+                <p>Practical crop planning for Indian farms. Generated budgets and timelines are advisory estimates only.</p>
+            </div>
+            <nav class="footer-links" aria-label="Footer">
+                <a href="/privacy">Privacy Policy</a>
+                <a href="/terms">Terms of Use</a>
+                <a href="/sitemap.xml">Sitemap</a>
+            </nav>
+        </div>
+    </footer>
+
+</body>
+</html>
